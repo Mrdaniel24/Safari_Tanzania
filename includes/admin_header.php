@@ -63,6 +63,10 @@ $cls = fn(string $p) => 'admin-nav-link flex items-center gap-3 px-4 py-2 ' . ($
             </div>
             <p class="admin-section-label text-xs font-bold text-slate-400 uppercase tracking-widest px-4 mt-6 mb-2">System</p>
             <div class="space-y-1">
+                <a href="<?= base_url('admin/reports.php') ?>" class="<?= $cls('reports') ?>">
+                    <span class="material-symbols-outlined">bar_chart</span>
+                    <span class="text-sm">Reports</span>
+                </a>
                 <a href="<?= base_url('admin/logs.php') ?>" class="<?= $cls('logs') ?>">
                     <span class="material-symbols-outlined">history</span>
                     <span class="text-sm">Activity Logs</span>

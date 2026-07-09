@@ -112,6 +112,9 @@ $cls = fn(string $p) => $ap === $p ? 'owner-nav-link is-active' : 'owner-nav-lin
             <a href="<?= e(base_url('worker/payments.php')) ?>" class="<?= $cls('payments') ?>">
                 <span class="material-symbols-outlined">payments</span><span>Payments</span>
             </a>
+            <a href="<?= e(base_url('worker/reports.php')) ?>" class="<?= $cls('reports') ?>">
+                <span class="material-symbols-outlined">bar_chart</span><span>Reports</span>
+            </a>
         </nav>
 
         <div class="pt-4 mt-4 border-t border-white/10">

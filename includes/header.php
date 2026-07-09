@@ -114,6 +114,9 @@ $cls = fn(string $p) => $ap === $p
             <a href="<?= e(base_url('owner/bookings.php')) ?>" class="<?= $cls('bookings') ?>">
                 <span class="material-symbols-outlined">calendar_month</span><span>Bookings</span>
             </a>
+            <a href="<?= e(base_url('owner/reports.php')) ?>" class="<?= $cls('reports') ?>">
+                <span class="material-symbols-outlined">bar_chart</span><span>Reports</span>
+            </a>
             <a href="<?= e(base_url('owner/workers.php')) ?>" class="<?= $cls('workers') ?>">
                 <span class="material-symbols-outlined">badge</span><span>Workers</span>
             </a>

@@ -87,7 +87,11 @@ include __DIR__ . '/../includes/worker_header.php';
             <button type="submit" class="bg-primary text-white text-sm font-bold px-4 py-2 rounded-lg">Apply</button>
             <button type="button" onclick="downloadReportPDF()"
                     class="bg-white border border-zinc-300 text-zinc-700 text-sm font-bold px-4 py-2 rounded-lg flex items-center gap-1.5 hover:bg-zinc-50">
-                <span class="material-symbols-outlined" style="font-size:18px;">download</span> Download PDF
+                <span class="material-symbols-outlined" style="font-size:18px;">picture_as_pdf</span> PDF
+            </button>
+            <button type="button" onclick="downloadReportExcel()"
+                    class="bg-white border border-zinc-300 text-zinc-700 text-sm font-bold px-4 py-2 rounded-lg flex items-center gap-1.5 hover:bg-zinc-50">
+                <span class="material-symbols-outlined" style="font-size:18px;">description</span> Excel
             </button>
         </form>
     </div>
@@ -273,6 +277,40 @@ function downloadReportPDF() {
     });
 
     doc.save('worker-report-<?= e($start) ?>_to_<?= e($end) ?>.pdf');
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+function downloadReportExcel() {
+    const summaryData = [
+        ['Worker Report - Safari Tanzania'],
+        ['Period', '<?= e($start) ?> to <?= e($end) ?>'],
+        ['Generated', new Date().toLocaleString()],
+        [],
+        ['Total Bookings', <?= (int)$totalBookings ?>],
+        ['Rooms Booked', <?= (int)$totalRooms ?>],
+        ['Total Revenue (Tsh)', <?= json_encode($totalRevenue) ?>],
+        ['Avg Revenue / Day (Tsh)', <?= json_encode($avgRevenue) ?>],
+    ];
+    const bookingsData = [
+        ['Traveler', 'Email', 'Property', 'Room', 'Check-in', 'Check-out', 'Amount (Tsh)', 'Status'],
+        ...<?= json_encode(array_map(fn($b) => [
+            $b['traveler_name'],
+            $b['traveler_email'],
+            $b['acc_name'],
+            $b['room_type'],
+            $b['check_in'],
+            $b['check_out'],
+            (float)$b['total_price'],
+            $b['booking_status'],
+        ], $detail)) ?>
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryData), 'Summary');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bookingsData), 'Bookings');
+    XLSX.writeFile(wb, 'worker-report-<?= e($start) ?>_to_<?= e($end) ?>.xlsx');
 }
 </script>
 

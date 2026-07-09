@@ -74,7 +74,11 @@ include __DIR__ . '/../includes/admin_header.php';
             <button type="submit" class="bg-primary text-white text-sm font-bold px-4 py-2 rounded-lg">Apply</button>
             <button type="button" onclick="downloadReportPDF()"
                     class="bg-white border border-slate-300 text-slate-700 text-sm font-bold px-4 py-2 rounded-lg flex items-center gap-1.5 hover:bg-slate-50">
-                <span class="material-symbols-outlined" style="font-size:18px;">download</span> Download PDF
+                <span class="material-symbols-outlined" style="font-size:18px;">picture_as_pdf</span> PDF
+            </button>
+            <button type="button" onclick="downloadReportExcel()"
+                    class="bg-white border border-slate-300 text-slate-700 text-sm font-bold px-4 py-2 rounded-lg flex items-center gap-1.5 hover:bg-slate-50">
+                <span class="material-symbols-outlined" style="font-size:18px;">description</span> Excel
             </button>
         </form>
     </div>
@@ -221,6 +225,35 @@ function downloadReportPDF() {
     });
 
     doc.save('admin-report-<?= e($start) ?>_to_<?= e($end) ?>.pdf');
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+function downloadReportExcel() {
+    const summaryData = [
+        ['Platform Report - Safari Tanzania'],
+        ['Period', '<?= e($start) ?> to <?= e($end) ?>'],
+        ['Generated', new Date().toLocaleString()],
+        [],
+        ['Total Bookings', <?= (int)$totalBookings ?>],
+        ['Platform Revenue (Tsh)', <?= json_encode($totalRevenue) ?>],
+        ['Avg Revenue / Day (Tsh)', <?= json_encode($avgRevenue) ?>],
+        ['Approved Properties', <?= (int)$approvedProps ?>],
+    ];
+    const regionData = [
+        ['Region', 'Bookings', 'Revenue (Tsh)'],
+        ...<?= json_encode(array_map(fn($r) => [
+            $r['region'],
+            (int)$r['bookings_count'],
+            (float)$r['revenue'],
+        ], $byRegion)) ?>
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryData), 'Summary');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(regionData), 'By Region');
+    XLSX.writeFile(wb, 'admin-report-<?= e($start) ?>_to_<?= e($end) ?>.xlsx');
 }
 </script>
 

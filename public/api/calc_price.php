@@ -54,7 +54,14 @@ try {
         $lines[] = ['price' => $r['price'], 'quantity' => $qty, 'nights' => (new DateTime($checkIn))->diff(new DateTime($checkOut))->days];
     }
 
-    $pricing = calculatePricing($lines);
+    $capacity = 0;
+    foreach ($rooms as $room) $capacity += $room['capacity'] * ($suggest[$room['id']] ?? 0);
+    if ($capacity < $guests) {
+        http_response_code(409);
+        echo json_encode(['error' => 'There are not enough available rooms for these guests.']);
+        exit;
+    }
+    $pricing = calculatePricing($lines, 0);
 
     echo json_encode(['success' => true, 'suggestion' => $suggest, 'lines' => $lines, 'pricing' => $pricing]);
 } catch (Throwable $e) {

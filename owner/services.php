@@ -99,6 +99,14 @@ $stmt->execute([$accId]);
 $services = $stmt->fetchAll();
 
 $activePage = 'properties';
+$inquiryStmt = $pdo->prepare("SELECT n.payload, n.created_at FROM notifications n
+    WHERE n.user_id = ? AND n.type = 'experience_inquiry'
+      AND JSON_UNQUOTE(JSON_EXTRACT(n.payload, '$.accommodation_id')) = ?
+    ORDER BY n.id DESC LIMIT 50");
+$inquiryStmt->execute([$ownerId, (string)$accId]);
+$inquiries = $inquiryStmt->fetchAll();
+$guestContact = $pdo->prepare("SELECT full_name, email FROM users WHERE id = ? AND role = 'traveler'");
+
 $pageTitle  = 'Services';
 include __DIR__ . '/../includes/header.php';
 ?>
@@ -254,4 +262,25 @@ new CropUploader({
     sizeLabel:       '960 × 720 px',
 });
 </script>
+<?php if ($inquiries): ?>
+<section class="max-w-5xl mx-auto p-6 my-6 bg-white rounded-xl">
+  <h2 class="text-xl font-bold mb-4">Experience inquiries</h2>
+  <ul class="space-y-3">
+  <?php foreach ($inquiries as $inquiry):
+      $request = json_decode($inquiry['payload'], true);
+      if (!is_array($request)) continue;
+      $guestContact->execute([(int)($request['traveler_id'] ?? 0)]);
+      $guest = $guestContact->fetch();
+  ?>
+    <li class="border-b pb-3">
+      <strong><?= e($request['service'] ?? '') ?></strong>
+      <p><?= e($request['date'] ?? '') ?> · <?= (int)($request['party'] ?? 0) ?> guests</p>
+      <?php if ($guest && filter_var($guest['email'], FILTER_VALIDATE_EMAIL)): ?>
+        <a class="underline" href="mailto:<?= e($guest['email']) ?>"><?= e($guest['full_name']) ?></a>
+      <?php endif; ?>
+    </li>
+  <?php endforeach; ?>
+  </ul>
+</section>
+<?php endif; ?>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

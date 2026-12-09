@@ -2,6 +2,10 @@
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/auth.php';
 checkRole('traveler');
+if (!DEMO_PAYMENTS) {
+    flash_set('error', 'Online payments are not available yet.');
+    redirect('traveler/my_bookings.php');
+}
 
 $booking_id = (int)($_GET['booking_id'] ?? $_POST['booking_id'] ?? 0);
 
@@ -24,6 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $allowed = ['card', 'mobile_money', 'bank_transfer'];
     if (!in_array($method, $allowed, true)) {
         $errors[] = 'Choose a valid payment method.';
+    } elseif ($b['booking_status'] !== 'confirmed') {
+        $errors[] = 'This booking is no longer active.';
     } elseif ($b['payment_status'] === 'paid') {
         $errors[] = 'This booking is already paid.';
     } else {

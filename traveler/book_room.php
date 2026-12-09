@@ -1,6 +1,7 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/auth.php';
+require_once __DIR__ . '/../models/Booking.php';
 checkRole('traveler');
 
 $room_id = (int)($_GET['room_id'] ?? $_POST['room_id'] ?? 0);
@@ -35,7 +36,7 @@ if ($check_in && $check_out) {
     $previewOut = DateTime::createFromFormat('Y-m-d', $check_out);
     if ($previewIn && $previewOut && $previewOut > $previewIn) {
         $estimatedNights = (int)$previewIn->diff($previewOut)->days;
-        $estimatedTotal = $estimatedNights * (float)$room['price'] * max(1, $guests);
+        $estimatedTotal = $estimatedNights * (float)$room['price'];
     }
 }
 
@@ -46,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $d_in  = DateTime::createFromFormat('Y-m-d', $check_in);
     $d_out = DateTime::createFromFormat('Y-m-d', $check_out);
 
-    if (!$d_in || !$d_out)            $errors[] = 'Please choose valid dates.';
+    if (!$d_in || !$d_out || $d_in->format('Y-m-d') !== $check_in || $d_out->format('Y-m-d') !== $check_out)            $errors[] = 'Please choose valid dates.';
     elseif ($check_in < $today)       $errors[] = 'Check-in cannot be in the past.';
     elseif ($check_out <= $check_in)  $errors[] = 'Check-out must be after check-in.';
 
@@ -55,87 +56,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
-        $ovl = $pdo->prepare(
-            "SELECT COUNT(*) FROM bookings
-              WHERE room_id = ?
-                AND booking_status = 'confirmed'
-                AND NOT (check_out <= ? OR check_in >= ?)"
-        );
-        $ovl->execute([$room_id, $check_in, $check_out]);
-        $overlapping = (int)$ovl->fetchColumn();
-
-        if ($overlapping >= (int)$room['total_rooms']) {
-          // Find next available start date within the next 90 days for the same nights
-          $nights = (int)$d_in->diff($d_out)->days;
-          $searchLimitDays = 90;
-          $found = false;
-          $candidate = (clone $d_in);
-          $oneDay = new DateInterval('P1D');
-          $checkStmt = $pdo->prepare(
-            "SELECT COUNT(*) FROM bookings
-              WHERE room_id = ?
-              AND booking_status = 'confirmed'
-              AND NOT (check_out <= ? OR check_in >= ?)"
-          );
-
-          for ($i = 1; $i <= $searchLimitDays; $i++) {
-            $candidate->add($oneDay);
-            $candStart = $candidate->format('Y-m-d');
-            $candEndDt = (clone $candidate)->add(new DateInterval('P' . $nights . 'D'));
-            $candEnd = $candEndDt->format('Y-m-d');
-            $checkStmt->execute([$room_id, $candStart, $candEnd]);
-            $ov = (int)$checkStmt->fetchColumn();
-            if ($ov < (int)$room['total_rooms']) {
-              $found = true;
-              $availStart = $candStart;
-              $availEnd = $candEndDt->modify('-1 day')->format('Y-m-d');
-              break;
-            }
-          }
-
-          if ($found) {
-            $errors[] = 'Sorry, this room is not available for the selected dates. Next available: ' . $availStart . ' to ' . $availEnd . '.';
-          } else {
-            $errors[] = 'Sorry, this room is not available for the selected dates. No availability in the next ' . $searchLimitDays . ' days.';
-          }
-        } else {
-            $nights = (int)$d_in->diff($d_out)->days;
-            $total  = $nights * (float)$room['price'] * $guests;
-
-            $ins = $pdo->prepare(
-              'INSERT INTO bookings
-               (traveler_id, room_id, check_in, check_out, guests, total_price, booking_status, payment_status)
-               VALUES (?, ?, ?, ?, ?, ?, "confirmed", "pending")'
-            );
-            $ins->execute([(int)$_SESSION['user_id'], $room_id, $check_in, $check_out, $guests, $total]);
-            $booking_id = (int)$pdo->lastInsertId();
-
-            // Backfill booking_items and room_inventory so availability display (new system) reflects this booking
-            try {
-              $biStmt = $pdo->prepare(
-                'INSERT INTO booking_items (booking_id, room_id, rooms_booked, price_per_room, subtotal)
-                 VALUES (?, ?, ?, ?, ?)'
-              );
-              $biStmt->execute([$booking_id, $room_id, 1, $room['price'], $total]);
-
-              $invStmt = $pdo->prepare(
-                "INSERT INTO room_inventory (room_id, inventory_date, booked_rooms)
-                 VALUES (?, ?, ?)
-                 ON DUPLICATE KEY UPDATE booked_rooms = booked_rooms + ?"
-              );
-              $start = new DateTime($check_in);
-              $end = new DateTime($check_out);
-              $period = new DatePeriod($start, new DateInterval('P1D'), $end);
-              foreach ($period as $dt) {
-                $date = $dt->format('Y-m-d');
-                $invStmt->execute([$room_id, $date, 1, 1]);
-              }
-            } catch (Throwable $e) {
-              // non-fatal: don't break user's flow for analytics issues
-            }
-
-            flash_set('success', 'Booking confirmed! Please complete payment.');
-            redirect('traveler/payment.php?booking_id=' . $booking_id);
+        try {
+            $bookingId = createBooking((int)$_SESSION['user_id'], (int)$room['acc_id'],
+                $check_in, $check_out, $guests, [['room_id' => $room_id, 'rooms' => 1]]);
+            flash_set('success', 'Booking confirmed. Your reservation number is ' . $bookingId . '.');
+            redirect('traveler/my_bookings.php');
+        } catch (DomainException | InvalidArgumentException $e) {
+            $errors[] = $e->getMessage();
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            $errors[] = 'Booking could not be saved. Please try again.';
         }
     }
 }
@@ -303,7 +233,7 @@ $backUrl = base_url('public/accommodation_details.php?id=' . (int)$room['acc_id'
     const nights = Math.round((end - start) / 86400000);
     if (nights <= 0) { nightsText.textContent='-'; totalText.textContent='-'; return; }
     nightsText.textContent = nights;
-    const total = nights * price * g;
+    const total = nights * price;
     totalText.textContent = 'Tsh ' + total.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
   }
 

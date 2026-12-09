@@ -11,6 +11,7 @@ services:
       DB_USER: safari
       DB_PASS: "${SAFARI_DB_PASSWORD:?Set SAFARI_DB_PASSWORD for staging}"
       DEMO_PAYMENTS: "0"
+      SAFARI_PUBLIC_ORIGIN: "${SAFARI_PUBLIC_ORIGIN:-http://localhost:8080}"
     volumes:
       - .:/var/www/html
     depends_on:

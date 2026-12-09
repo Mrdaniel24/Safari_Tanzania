@@ -85,7 +85,8 @@ try {
         exit;
     }
 
-    $bookingId = createBooking($userId, $accId, $checkIn, $checkOut, $guests, $norm);
+    $source = ($data['source'] ?? '') === 'hotel_website' ? 'hotel_website' : 'marketplace';
+    $bookingId = createBooking($userId, $accId, $checkIn, $checkOut, $guests, $norm, $source);
     rate_limit_clear('booking');
     echo json_encode(['success' => true, 'booking_id' => $bookingId]);
 } catch (DomainException $e) {

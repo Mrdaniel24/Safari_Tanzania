@@ -8,8 +8,9 @@ require_once __DIR__ . '/../config/db.php';
  * $items = [ ['room_id'=>int, 'rooms'=>int], ... ]
  * Returns booking id on success or throws exception on failure.
  */
-function createBooking(int $travelerId, int $accommodationId, string $checkIn, string $checkOut, int $guests, array $items): int {
+function createBooking(int $travelerId, int $accommodationId, string $checkIn, string $checkOut, int $guests, array $items, string $source = 'marketplace'): int {
     global $pdo;
+    $source = $source === 'hotel_website' ? 'hotel_website' : 'marketplace';
 
     // calculate nights
     $d1 = new DateTime($checkIn);
@@ -134,7 +135,7 @@ function createBooking(int $travelerId, int $accommodationId, string $checkIn, s
         $actStmt->execute([
             ':user_id' => $travelerId,
             ':action' => 'create_booking',
-            ':meta' => json_encode(['booking_id' => $bookingId, 'accommodation_id' => $accommodationId, 'items' => $items]),
+            ':meta' => json_encode(['booking_id' => $bookingId, 'accommodation_id' => $accommodationId, 'items' => $items, 'source' => $source]),
             ':ip' => $ip,
         ]);
 

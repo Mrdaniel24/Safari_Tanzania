@@ -2,10 +2,19 @@
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../models/Booking.php';
-checkRole('traveler');
-
 $room_id = (int)($_GET['room_id'] ?? $_POST['room_id'] ?? 0);
 if ($room_id <= 0) { redirect('public/accommodation_listing.php'); }
+$bookingSource = ($_POST['source'] ?? $_GET['source'] ?? '') === 'hotel_website' ? 'hotel_website' : 'marketplace';
+if (empty($_SESSION['user_id']) && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $resume = ['room_id' => $room_id, 'source' => $bookingSource];
+    foreach (['check_in', 'check_out'] as $field) {
+        if (is_string($_GET[$field] ?? null) && validate_date($_GET[$field])) {
+            $resume[$field] = $_GET[$field];
+        }
+    }
+    $_SESSION['resume_room_booking'] = $resume;
+}
+checkRole('traveler');
 
 $stmt = $pdo->prepare(
     'SELECT r.*, a.name AS acc_name, a.location, a.address, a.id AS acc_id, a.image_url, a.region, a.district
@@ -60,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         try {
             $bookingId = createBooking((int)$_SESSION['user_id'], (int)$room['acc_id'],
-                $check_in, $check_out, $guests, [['room_id' => $room_id, 'rooms' => 1]]);
+                $check_in, $check_out, $guests, [['room_id' => $room_id, 'rooms' => 1]], $bookingSource);
             flash_set('success', 'Booking confirmed. Your reservation number is ' . $bookingId . '.');
             redirect('traveler/my_bookings.php');
         } catch (DomainException | InvalidArgumentException $e) {
@@ -166,6 +175,7 @@ $backUrl = base_url('public/accommodation_details.php?id=' . (int)$room['acc_id'
 
       <form method="post" class="section-line space-y-6" id="bookingForm">
         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="source" value="<?= e($bookingSource) ?>">
         <input type="hidden" name="room_id" value="<?= (int)$room_id ?>">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <label class="block text-sm font-semibold text-slate-700">Check-in

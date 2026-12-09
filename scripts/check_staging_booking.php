@@ -11,7 +11,7 @@ if (($argv[1] ?? '') === 'reserve') {
     try {
         $id = createBooking((int)$argv[2], (int)$argv[3], $argv[5], $argv[6], 2, [
             ['room_id' => (int)$argv[4], 'rooms' => 1, 'price' => 1],
-        ]);
+        ], $argv[7] ?? 'marketplace');
         echo $id;
         exit(0);
     } catch (DomainException) {
@@ -44,8 +44,8 @@ try {
     $end = $today->modify('+3 days')->format('Y-m-d');
 
     $children = [];
-    foreach ([$guestOne, $guestTwo] as $guestId) {
-        $command = [PHP_BINARY, __FILE__, 'reserve', (string)$guestId, (string)$hotelId, (string)$roomId, $start, $end];
+    foreach ([$guestOne => 'hotel_website', $guestTwo => 'marketplace'] as $guestId => $source) {
+        $command = [PHP_BINARY, __FILE__, 'reserve', (string)$guestId, (string)$hotelId, (string)$roomId, $start, $end, $source];
         $worker = proc_open($command, [1 => ['pipe', 'w']], $io);
         verifyBookingCheck(is_resource($worker), 'Could not launch booking worker.');
         $children[] = [$worker, $io[1], $guestId];
@@ -69,6 +69,12 @@ try {
         ON a.id = b.accommodation_id WHERE b.id = ? AND a.owner_id = ?');
     $check->execute([$bookingId, $owner]);
     verifyBookingCheck((float)$check->fetchColumn() === 240000.0, 'Hotel cannot see the booking or server price was not used.');
+
+    $audit = $pdo->prepare("SELECT JSON_UNQUOTE(JSON_EXTRACT(meta, '$.source')) FROM activity_logs
+      WHERE user_id = ? AND action = 'create_booking' AND JSON_EXTRACT(meta, '$.booking_id') = ?");
+    $audit->execute([$guestId, $bookingId]);
+    verifyBookingCheck($audit->fetchColumn() === ($guestId === $guestOne ? 'hotel_website' : 'marketplace'),
+        'The recorded booking channel does not match the entry point.');
 
     verifyBookingCheck(cancelTravelerBooking($bookingId, $guestId), 'Could not cancel the reservation.');
     verifyBookingCheck(!cancelTravelerBooking($bookingId, $guestId), 'Repeated cancellation released additional stock.');

@@ -21,6 +21,7 @@ $canPreview = $acc && (
     || ($currentRole === 'owner' && $currentUserId === (int)$acc['owner_id'])
 );
 if (!$canPreview) { http_response_code(404); die('Accommodation not found.'); }
+$bookingSource = ($_GET['source'] ?? '') === 'hotel_website' ? 'hotel_website' : 'marketplace';
 $isPreviewOnly = $acc['status'] !== 'approved';
 
 $rooms = $pdo->prepare('SELECT * FROM rooms WHERE accommodation_id = ? ORDER BY price ASC');
@@ -456,6 +457,7 @@ if (!$galleryImages) $galleryImages = [$heroImg];
       <h2 class="text-2xl font-extrabold mb-5" id="room-types">Room Types</h2>
       <form method="get" action="#room-types" class="flex flex-wrap gap-3 items-end mb-5">
         <input type="hidden" name="id" value="<?= $id ?>">
+        <input type="hidden" name="source" value="<?= e($bookingSource) ?>">
         <label>Check-in <input type="date" name="check_in" min="<?= e($today) ?>" value="<?= e($stayStart) ?>" required></label>
         <label>Check-out <input type="date" name="check_out" min="<?= e($today) ?>" value="<?= e($stayEnd) ?>" required></label>
         <button type="submit" class="rounded bg-emerald-800 text-white px-3 py-2">Check room availability</button>
@@ -506,7 +508,7 @@ if (!$galleryImages) $galleryImages = [$heroImg];
               </div>
               <?php if (!$isPreviewOnly && $hasStayDates && ($availMap[$r['id']] ?? 0) > 0): ?>
                 <a href="<?= e(base_url('traveler/book_room.php?' . http_build_query([
-                    'room_id' => (int)$r['id'], 'check_in' => $stayStart, 'check_out' => $stayEnd,
+                    'room_id' => (int)$r['id'], 'check_in' => $stayStart, 'check_out' => $stayEnd, 'source' => $bookingSource,
                 ]))) ?>" class="inline-flex justify-center bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-lg whitespace-nowrap">
                   Book this room
                 </a>
@@ -655,6 +657,7 @@ if (!$galleryImages) $galleryImages = [$heroImg];
         <h4 class="font-extrabold mb-3">Check availability & price</h4>
         <form id="booking-widget" class="space-y-3">
           <input type="hidden" name="acc_id" value="<?= (int)$acc['id'] ?>">
+          <input type="hidden" name="source" value="<?= e($bookingSource) ?>">
           <?= csrf_field() ?>
           <div>
             <label class="block text-sm text-stone-600">Check-in</label>
@@ -851,6 +854,7 @@ if (!$galleryImages) $galleryImages = [$heroImg];
       check_out: form.querySelector('input[name="check_out"]').value,
       guests: parseInt(form.querySelector('input[name="guests"]').value,10) || 1,
       items: payloadItems,
+      source: form.querySelector('input[name="source"]').value,
       csrf_token: form.querySelector('input[name="csrf_token"]').value
     };
 

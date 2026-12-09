@@ -1,0 +1,36 @@
+:root{font-family:system-ui,sans-serif;color:#152d26;background:#faf9f5;line-height:1.55;scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0}
+.wrap,header{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:72px}
+header a{color:inherit;text-decoration:none}
+.brand{font-family:Georgia,serif;font-size:1.55rem;font-weight:700}
+.brand span{color:#80522c}
+.hero{background:linear-gradient(90deg,#102b22ef,#102b2277),url('../assets/images/hero-bg.png') center/cover,#14382b;color:white;padding:clamp(56px,10vw,126px) 0}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.08;margin:0}
+h1{font-size:clamp(2.6rem,7vw,5.1rem);max-width:760px;font-weight:500}
+.hero p{font-size:1.15rem;margin-bottom:2rem}
+#search{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;background:#fff;color:#152d26;padding:14px;border-radius:12px;max-width:770px}
+label{display:grid;gap:5px;font-weight:600;font-size:.9rem}
+select,button{font:inherit;border-radius:7px;min-height:46px}
+select{padding:8px 12px;background:white;border:1px solid #a8b5ae;color:inherit}
+button{border:0;background:#1c4737;color:white;padding:9px 17px;cursor:pointer}
+button:hover{background:#2c5c48}
+:focus-visible{outline:3px solid #a26325;outline-offset:3px}
+.listings{padding:55px 0 70px;scroll-margin-top:20px}
+h2{font-size:clamp(2rem,5vw,3rem);font-weight:500}
+.note,#count,.region{color:#4e6158}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+article{background:#fff;border:1px solid #dbe1d9;border-radius:12px;overflow:hidden}
+article img{width:100%;height:150px;object-fit:cover;display:block}
+.card{padding:20px}
+.card p{margin:0 0 10px}
+.card h3{font-size:1.45rem;margin-bottom:12px}
+dialog{border:0;border-radius:14px;width:min(560px,calc(100% - 32px));padding:27px;color:inherit}
+dialog::backdrop{background:#10291fc9}
+.close{float:right;background:#e8efe8;color:#193126;padding:0;width:44px;font-size:1.5rem}
+.close:hover{background:#d8e7dc}
+#property h2{margin-top:12px;font-size:2rem}
+footer{background:#152d26;color:white;padding:25px 0}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}#search{grid-template-columns:1fr 1fr}#search button{grid-column:1/-1}}
+@media(max-width:480px){.grid,#search{grid-template-columns:1fr}}

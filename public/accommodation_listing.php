@@ -28,23 +28,26 @@ if ($rating > 0) {
     $params[':rating'] = $rating;
 }
 
-$priceJoinFilter = '';
-if ($price !== '') {
-    [$min, $max] = match ($price) {
-        '200-500'  => [200, 500],
-        '500-1000' => [500, 1000],
-        '1000+'    => [1000, 999999],
-        default    => [0, 999999],
-    };
-    $priceJoinFilter = " AND r2.price BETWEEN :pmin AND :pmax";
+$priceRanges = [
+    '200-500'  => [200, 500],
+    '500-1000' => [500, 1000],
+    '1000+'    => [1000, null],
+];
+$roomJoin = 'LEFT JOIN rooms r ON r.accommodation_id = a.id';
+if (isset($priceRanges[$price])) {
+    [$min, $max] = $priceRanges[$price];
+    $roomJoin = 'INNER JOIN rooms r ON r.accommodation_id = a.id AND r.price >= :pmin';
     $params[':pmin'] = $min;
-    $params[':pmax'] = $max;
+    if ($max !== null) {
+        $roomJoin .= ' AND r.price <= :pmax';
+        $params[':pmax'] = $max;
+    }
 }
 
 $whereSql = implode(' AND ', $where);
 
 $countSql = "SELECT COUNT(DISTINCT a.id) FROM accommodations a
-             LEFT JOIN rooms r2 ON r2.accommodation_id = a.id $priceJoinFilter
+             $roomJoin
              WHERE $whereSql";
 $cs = $pdo->prepare($countSql);
 $cs->execute($params);
@@ -53,8 +56,7 @@ $totalPages = max(1, (int)ceil($total / $perPage));
 
 $sql = "SELECT a.*, MIN(r.price) AS from_price
         FROM accommodations a
-        LEFT JOIN rooms r ON r.accommodation_id = a.id
-        LEFT JOIN rooms r2 ON r2.accommodation_id = a.id $priceJoinFilter
+        $roomJoin
         WHERE $whereSql
         GROUP BY a.id
         ORDER BY a.rating DESC, a.id DESC

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/security.php';
 require_once __DIR__ . '/../models/Availability.php';
@@ -563,26 +563,30 @@ if (!$galleryImages) $galleryImages = [$heroImg];
             <p class="text-stone-500"><?= e($acc['address'] ?: 'Tanzania') ?></p>
           </div>
         </li>
-        <?php if (!empty($acc['owner_phone'])): ?>
+        <?php
+        $phone = preg_replace('/[^0-9+]/', '', $acc['owner_phone'] ?? '');
+        if (preg_match('/^0[0-9]{9}$/', $phone)) $phone = '+255' . substr($phone, 1);
+        $email = filter_var($acc['owner_email'] ?? '', FILTER_VALIDATE_EMAIL);
+        ?>
+        <?php if (preg_match('/^\+?[0-9]{7,15}$/', $phone)): ?>
         <li class="flex gap-3">
           <span class="material-symbols-outlined text-amber-600">call</span>
           <div>
             <p class="font-semibold">Reservations</p>
-            <p class="text-stone-500"><?= e($acc['owner_phone']) ?></p>
+            <a class="text-stone-500 underline" href="tel:<?= e($phone) ?>"><?= e($phone) ?></a>
           </div>
         </li>
         <?php endif; ?>
+        <?php if ($email): ?>
         <li class="flex gap-3">
           <span class="material-symbols-outlined text-amber-600">mail</span>
           <div>
             <p class="font-semibold">Email</p>
-            <p class="text-stone-500 break-all"><?= e($acc['owner_email']) ?></p>
+            <a class="text-stone-500 break-all underline" href="mailto:<?= e($email) ?>"><?= e($email) ?></a>
           </div>
         </li>
+        <?php endif; ?>
       </ul>
-      <a href="#" class="block text-center mt-6 border border-stone-300 hover:border-amber-500 text-stone-700 font-semibold py-3 rounded-lg transition">
-        Contact Host
-      </a>
       <!-- BOOKING WIDGET -->
       <div class="mt-6 bg-white border border-stone-100 rounded-lg p-4">
         <h4 class="font-extrabold mb-3">Check availability & price</h4>

@@ -1,10 +1,10 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../config/db.php';
 
 // --- Filters (preserve existing logic) ---
-$q       = trim($_GET['q']       ?? '');
-$region  = trim($_GET['region']  ?? '');
-$price   = trim($_GET['price']   ?? '');
+$q       = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+$region  = is_string($_GET['region'] ?? null) ? trim($_GET['region']) : '';
+$price   = is_string($_GET['price'] ?? null) ? trim($_GET['price']) : '';
 $rating  = (float)($_GET['rating'] ?? 0);
 $page    = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 6;
@@ -13,38 +13,61 @@ $offset  = ($page - 1) * $perPage;
 $where  = ["a.status = 'approved'"];
 $params = [];
 
+$regionColumn = "COALESCE(NULLIF(TRIM(a.region), ''), a.location)";
 if ($q !== '') {
-    $where[] = "(a.name LIKE :q_name OR a.location LIKE :q_location OR a.description LIKE :q_description)";
-    $params[':q_name'] = "%$q%";
-    $params[':q_location'] = "%$q%";
-    $params[':q_description'] = "%$q%";
+    $searchColumns = [
+        'name' => 'a.name',
+        'location' => 'a.location',
+        'region' => 'a.region',
+        'district' => 'a.district',
+        'ward' => 'a.ward_area',
+        'area' => 'a.area_other',
+        'address' => 'a.address',
+        'description' => 'a.description',
+    ];
+    $matches = [];
+    $keyword = '%' . strtr($q, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+    foreach ($searchColumns as $key => $column) {
+        $matches[] = "$column LIKE :q_$key ESCAPE '!'";
+        $params[":q_$key"] = $keyword;
+    }
+    $where[] = '(' . implode(' OR ', $matches) . ')';
 }
 if ($region !== '') {
-    $where[] = "a.location LIKE :region";
-    $params[':region'] = "%$region%";
+    $where[] = "$regionColumn = :region";
+    $params[':region'] = $region;
 }
 if ($rating > 0) {
     $where[] = "a.rating >= :rating";
     $params[':rating'] = $rating;
 }
 
-$priceJoinFilter = '';
-if ($price !== '') {
-    [$min, $max] = match ($price) {
-        '200-500'  => [200, 500],
-        '500-1000' => [500, 1000],
-        '1000+'    => [1000, 999999],
-        default    => [0, 999999],
-    };
-    $priceJoinFilter = " AND r2.price BETWEEN :pmin AND :pmax";
-    $params[':pmin'] = $min;
-    $params[':pmax'] = $max;
+$priceRanges = [
+    'under-100000' => [null, 99999.99],
+    '100000-250000' => [100000, 249999.99],
+    '250000+' => [250000, null],
+    '200-500' => [200, 500],
+    '500-1000' => [500, 1000],
+    '1000+' => [1000, null],
+];
+$roomJoin = 'LEFT JOIN rooms r ON r.accommodation_id = a.id';
+if (isset($priceRanges[$price])) {
+    [$min, $max] = $priceRanges[$price];
+    $roomJoin = 'INNER JOIN rooms r ON r.accommodation_id = a.id';
+    if ($min !== null) {
+        $roomJoin .= ' AND r.price >= :pmin';
+        $params[':pmin'] = $min;
+    }
+    if ($max !== null) {
+        $roomJoin .= ' AND r.price <= :pmax';
+        $params[':pmax'] = $max;
+    }
 }
 
 $whereSql = implode(' AND ', $where);
 
 $countSql = "SELECT COUNT(DISTINCT a.id) FROM accommodations a
-             LEFT JOIN rooms r2 ON r2.accommodation_id = a.id $priceJoinFilter
+             $roomJoin
              WHERE $whereSql";
 $cs = $pdo->prepare($countSql);
 $cs->execute($params);
@@ -53,8 +76,7 @@ $totalPages = max(1, (int)ceil($total / $perPage));
 
 $sql = "SELECT a.*, MIN(r.price) AS from_price
         FROM accommodations a
-        LEFT JOIN rooms r ON r.accommodation_id = a.id
-        LEFT JOIN rooms r2 ON r2.accommodation_id = a.id $priceJoinFilter
+        $roomJoin
         WHERE $whereSql
         GROUP BY a.id
         ORDER BY a.rating DESC, a.id DESC
@@ -63,8 +85,15 @@ $st = $pdo->prepare($sql);
 $st->execute($params);
 $rows = $st->fetchAll();
 
-// Only offer regions that actually have at least one approved accommodation.
-$regionOptions = $pdo->query("SELECT DISTINCT location FROM accommodations WHERE status = 'approved' AND location IS NOT NULL AND location <> '' ORDER BY location ASC")->fetchAll(PDO::FETCH_COLUMN);
+$locationCatalog = file_get_contents(__DIR__ . '/../assets/js/tanzania_locations.js');
+preg_match('/window\.TANZANIA_LOCATIONS\s*=\s*(\{.*?\});/s', $locationCatalog ?: '', $catalogMatch);
+$regionOptions = array_keys(json_decode($catalogMatch[1] ?? '{}', true) ?? []);
+$catalogRegions = $pdo->query(
+    "SELECT DISTINCT $regionColumn AS region_name FROM accommodations a
+     WHERE a.status = 'approved' ORDER BY region_name"
+)->fetchAll(PDO::FETCH_COLUMN);
+$regionOptions = array_unique(array_filter(array_merge($regionOptions, $catalogRegions, [$region])));
+natcasesort($regionOptions);
 
 $view = ($_GET['view'] ?? 'grid') === 'map' ? 'map' : 'grid';
 
@@ -186,8 +215,12 @@ $dashUrl = $role === 'owner'
 
 <!-- FILTERS -->
 <section class="max-w-7xl mx-auto px-6 -mt-8">
-  <form method="get" class="bg-white rounded-2xl shadow-lg border border-stone-100 p-5 grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4 items-end">
-    <input type="hidden" name="q" value="<?= e($q) ?>">
+  <form method="get" class="bg-white rounded-2xl shadow-lg border border-stone-100 p-5 grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-4 items-end">
+    <label class="block">
+      <span class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">Hotel or area</span>
+      <input type="search" name="q" value="<?= e($q) ?>" placeholder="Hotel, district or town"
+             class="w-full rounded-lg border-stone-200 text-sm">
+    </label>
 
     <label class="block">
       <span class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">Region</span>
@@ -203,9 +236,9 @@ $dashUrl = $role === 'owner'
       <span class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">Price Range</span>
       <select name="price" class="w-full rounded-lg border-stone-200 text-sm focus:border-amber-500 focus:ring-amber-500">
         <option value="">Any price</option>
-        <option value="200-500"  <?= $price==='200-500'  ? 'selected':'' ?>>Tsh 200 - Tsh 500 / night</option>
-        <option value="500-1000" <?= $price==='500-1000' ? 'selected':'' ?>>Tsh 500 - Tsh 1,000 / night</option>
-        <option value="1000+"    <?= $price==='1000+'    ? 'selected':'' ?>>Tsh 1,000+ / night</option>
+        <option value="under-100000" <?= $price === 'under-100000' ? 'selected' : '' ?>>Below TZS 100,000 / night</option>
+        <option value="100000-250000" <?= $price === '100000-250000' ? 'selected' : '' ?>>TZS 100,000 to 249,999 / night</option>
+        <option value="250000+" <?= $price === '250000+' ? 'selected' : '' ?>>TZS 250,000+ / night</option>
       </select>
     </label>
 

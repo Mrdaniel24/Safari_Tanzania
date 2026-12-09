@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safari Tanzania | Tafuta Malazi</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><a class="brand" href="./">Safari <span>Tanzania</span></a><a href="#malazi">Tafuta malazi</a></header>
+<main>
+<section class="hero" aria-labelledby="intro">
+<div class="wrap"><h1 id="intro">Pata mahali pa kukaa Tanzania.</h1><p>Tafuta hoteli, lodge na malazi ya ufukweni.</p>
+<form id="search">
+<label>Eneo<select id="region"><option value="">Maeneo yote</option><option>Arusha</option><option>Serengeti</option><option>Zanzibar</option><option>Dar es Salaam</option></select></label>
+<label>Bei ya juu kwa usiku<select id="budget"><option value="">Bei zote</option><option value="150000">TZS 150,000</option><option value="250000">TZS 250,000</option><option value="400000">TZS 400,000</option></select></label>
+<button type="submit">Tafuta malazi</button>
+</form>
+</div></section>
+<section class="wrap listings" id="malazi" aria-labelledby="listing-title">
+<h2 id="listing-title">Malazi Tanzania</h2><p class="note">Toleo la majaribio lenye hoteli na bei za mfano.</p>
+<p id="count" aria-live="polite"></p><div class="grid" id="results"></div>
+</section>
+</main>
+<dialog id="details" aria-labelledby="property-name">
+<form method="dialog"><button class="close" aria-label="Funga">×</button></form>
+<div id="property"></div>
+</dialog>
+<footer><div class="wrap">Safari Tanzania</div></footer>
+</body>
+</html>

@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Safari Tanzania | Tafuta Malazi</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="reservations.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
-<header><a class="brand" href="./">Safari <span>Tanzania</span></a><a href="#malazi">Tafuta malazi</a></header>
+<header><a class="brand" href="./">Safari <span>Tanzania</span></a><nav aria-label="Menyu"><a href="#malazi">Vyumba</a><a href="#huduma">Huduma</a><a href="#galeri">Galeri</a><a href="manage.html">Usimamizi</a></nav><a class="book-link" href="#search">Weka nafasi</a></header>
 <main>
 <section class="hero" aria-labelledby="intro">
-<div class="wrap"><h1 id="intro">Pata mahali pa kukaa Tanzania.</h1><p>Tafuta hoteli, lodge na malazi ya ufukweni.</p>
+<div class="wrap"><h1 id="intro">Malazi bora, safari yako.</h1><p>Kutoka kwenye lodge za savanna hadi mapumziko ya ufukweni.</p>
 <form id="search">
 <label>Eneo<select id="region"><option value="">Maeneo yote</option><option>Arusha</option><option>Serengeti</option><option>Zanzibar</option><option>Dar es Salaam</option></select></label>
 <label>Bei ya juu kwa usiku<select id="budget"><option value="">Bei zote</option><option value="150000">TZS 150,000</option><option value="250000">TZS 250,000</option><option value="400000">TZS 400,000</option></select></label>
@@ -25,6 +26,17 @@
 <h2 id="listing-title">Malazi Tanzania</h2><p class="note">Hoteli, bei na upatikanaji wa vyumba ni za mfano.</p>
 <p id="count" aria-live="polite"></p><div class="grid" id="results"></div>
 </section>
+<section class="experiences" id="huduma"><div class="wrap">
+<h2>Huduma za hoteli</h2>
+<div class="grid service-grid">
+<details><summary>Mgahawa</summary><p>Chagua hoteli yenye kifungua kinywa au mgahawa. Huduma za kila eneo zimeorodheshwa kwenye taarifa za malazi.</p></details>
+<details><summary>Spa na mapumziko</summary><p>Angalia huduma za mapumziko zinazotolewa na hoteli husika, ikiwemo bwawa na spa inapopatikana.</p></details>
+<details><summary>Mikutano na hafla</summary><p>Baadhi ya hoteli zina nafasi za mikutano na hafla. Masharti hutegemea eneo na tarehe.</p></details>
+</div></div></section>
+<section class="wrap listings" id="galeri"><h2>Galeri</h2><div class="gallery">
+<a href="../assets/images/hero-bg.png"><img src="../assets/images/hero-bg.png" alt="Mandhari ya safari Tanzania" loading="lazy"></a>
+<a href="../assets/images/luxury-experience.png"><img src="../assets/images/luxury-experience.png" alt="Mandhari ya mapumziko" loading="lazy"></a>
+</div></section>
 </main>
 <dialog id="details" aria-labelledby="property-name">
 <form method="dialog"><button class="close" aria-label="Funga">×</button></form>

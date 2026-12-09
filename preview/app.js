@@ -47,7 +47,8 @@ function availableRooms(stay, dates) {
     const { rooms, blocked } = demoInventory.get(stay.id);
     const blockedStart = dateAfter(today, blocked[0]);
     const blockedEnd = dateAfter(today, blocked[1]);
-    return dates.start < blockedEnd && blockedStart < dates.end ? 0 : rooms;
+    if (dates.start < blockedEnd && blockedStart < dates.end) return 0;
+    return Math.max(0, rooms - reservationStore.peakReserved(stay.id, dates.start, dates.end));
 }
 
 let activeDates = { nights: 0 };
@@ -81,7 +82,37 @@ function openProperty(id) {
         <p><strong>TZS ${money.format(stay.price)}</strong> / usiku</p>
         ${activeDates.nights ? `<p>Vyumba ${availableRooms(stay, activeDates)} · Usiku ${activeDates.nights}</p><p><strong>TZS ${money.format(stay.price * activeDates.nights)}</strong> jumla</p>` : ''}
         <p><strong>Huduma</strong><br>${stay.amenities}</p>
-        <p class="note">Malazi ya mfano. Booking itapatikana toleo la majaribio litakapounganishwa na database.</p>`;
+        ${activeDates.nights ? `<form class="booking-form" id="booking-form">
+            <label>Jina la mfano la mgeni<input id="guest-name" maxlength="80" required autocomplete="off"></label>
+            <button type="submit">Hifadhi booking ya majaribio</button>
+        </form>` : '<p>Chagua tarehe kwenye utafutaji ili kujaribu booking.</p>'}
+        <p id="booking-feedback" role="status"></p>`;
+    const form = property.querySelector('#booking-form');
+    form?.addEventListener('submit', event => {
+        event.preventDefault();
+        const feedback = property.querySelector('#booking-feedback');
+        const guest = form.querySelector('#guest-name').value.trim();
+        if (!guest) {
+            feedback.textContent = 'Andika jina la mfano la mgeni.';
+            return;
+        }
+        try {
+            if (!availableRooms(stay, activeDates)) {
+                feedback.textContent = 'Vyumba vimejaa kwa tarehe hizi.';
+                renderResults(activeDates);
+                return;
+            }
+            const booking = reservationStore.add({
+                guest, stayId: stay.id, stay: stay.name, start: activeDates.start,
+                end: activeDates.end, total: stay.price * activeDates.nights,
+            });
+            form.hidden = true;
+            feedback.textContent = 'Booking ya majaribio imehifadhiwa. Namba yake ni ' + booking.id.slice(0, 8).toUpperCase() + '.';
+            renderResults(activeDates);
+        } catch {
+            feedback.textContent = 'Booking haikuhifadhiwa. Angalia ruhusa za hifadhi kwenye kivinjari.';
+        }
+    });
     if (!dialog.open) dialog.showModal();
 }
 

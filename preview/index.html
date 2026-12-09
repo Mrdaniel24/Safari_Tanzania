@@ -15,11 +15,14 @@
 <form id="search">
 <label>Eneo<select id="region"><option value="">Maeneo yote</option><option>Arusha</option><option>Serengeti</option><option>Zanzibar</option><option>Dar es Salaam</option></select></label>
 <label>Bei ya juu kwa usiku<select id="budget"><option value="">Bei zote</option><option value="150000">TZS 150,000</option><option value="250000">TZS 250,000</option><option value="400000">TZS 400,000</option></select></label>
+<label>Tarehe ya kuingia<input id="check-in" name="check-in" type="date"></label>
+<label>Tarehe ya kutoka<input id="check-out" name="check-out" type="date"></label>
 <button type="submit">Tafuta malazi</button>
 </form>
+<p id="date-error" class="date-error" role="alert" hidden></p>
 </div></section>
 <section class="wrap listings" id="malazi" aria-labelledby="listing-title">
-<h2 id="listing-title">Malazi Tanzania</h2><p class="note">Toleo la majaribio lenye hoteli na bei za mfano.</p>
+<h2 id="listing-title">Malazi Tanzania</h2><p class="note">Hoteli, bei na upatikanaji wa vyumba ni za mfano.</p>
 <p id="count" aria-live="polite"></p><div class="grid" id="results"></div>
 </section>
 </main>

@@ -27,12 +27,12 @@ $rooms = $pdo->prepare('SELECT * FROM rooms WHERE accommodation_id = ? ORDER BY 
 $rooms->execute([$id]);
 $rooms = $rooms->fetchAll();
 
-// Compute availability for today->tomorrow to show a useful default available count
-$today = (new DateTime('today'))->format('Y-m-d');
-$tomorrow = (new DateTime('tomorrow'))->format('Y-m-d');
-$availList = getAvailableRooms($id, $today, $tomorrow);
-$availMap = [];
-foreach ($availList as $ar) { $availMap[$ar['id']] = $ar; }
+$today = date('Y-m-d');
+$stayStart = is_string($_GET['check_in'] ?? null) ? $_GET['check_in'] : '';
+$stayEnd = is_string($_GET['check_out'] ?? null) ? $_GET['check_out'] : '';
+$hasStayDates = validate_date($stayStart) && validate_date($stayEnd)
+    && $stayStart >= $today && $stayEnd > $stayStart;
+$availMap = $hasStayDates ? array_column(getAvailableRooms($id, $stayStart, $stayEnd), 'available_rooms', 'id') : [];
 $roomImagesByRoom = [];
 try {
     $roomIds = array_map(fn($r) => (int)$r['id'], $rooms);
@@ -453,7 +453,16 @@ if (!$galleryImages) $galleryImages = [$heroImg];
     <?php endif; ?>
 
     <div class="details-content-section">
-      <h2 class="text-2xl font-extrabold mb-5">Available Room Types</h2>
+      <h2 class="text-2xl font-extrabold mb-5" id="room-types">Room Types</h2>
+      <form method="get" action="#room-types" class="flex flex-wrap gap-3 items-end mb-5">
+        <input type="hidden" name="id" value="<?= $id ?>">
+        <label>Check-in <input type="date" name="check_in" min="<?= e($today) ?>" value="<?= e($stayStart) ?>" required></label>
+        <label>Check-out <input type="date" name="check_out" min="<?= e($today) ?>" value="<?= e($stayEnd) ?>" required></label>
+        <button type="submit" class="rounded bg-emerald-800 text-white px-3 py-2">Check room availability</button>
+      </form>
+      <?php if (!$hasStayDates && ($stayStart !== '' || $stayEnd !== '')): ?>
+        <p role="alert" class="text-red-700">Choose valid dates with check-out after check-in.</p>
+      <?php endif; ?>
       <?php if (!$rooms): ?>
         <p class="text-stone-500">This property has no rooms listed yet.</p>
       <?php else: ?>
@@ -472,7 +481,7 @@ if (!$galleryImages) $galleryImages = [$heroImg];
                   </span>
                   <span class="inline-flex items-center gap-1">
                     <span class="material-symbols-outlined" style="font-size:18px;">bed</span>
-                    <?= (int)($availMap[$r['id']]['available_rooms'] ?? $r['total_rooms']) ?> available
+                    <?= $hasStayDates ? (int)($availMap[$r['id']] ?? 0) . ' available' : 'Choose dates to see availability' ?>
                   </span>
                 </div>
                 <?php if (!empty($r['description'])): ?>
@@ -495,10 +504,15 @@ if (!$galleryImages) $galleryImages = [$heroImg];
                   </div>
                 <?php endif; ?>
               </div>
-              <a href="<?= e(base_url('traveler/book_room.php?room_id=' . (int)$r['id'])) ?>"
-                 class="inline-flex justify-center bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-lg transition whitespace-nowrap">
-                Book Now
-              </a>
+              <?php if (!$isPreviewOnly && $hasStayDates && ($availMap[$r['id']] ?? 0) > 0): ?>
+                <a href="<?= e(base_url('traveler/book_room.php?' . http_build_query([
+                    'room_id' => (int)$r['id'], 'check_in' => $stayStart, 'check_out' => $stayEnd,
+                ]))) ?>" class="inline-flex justify-center bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-lg whitespace-nowrap">
+                  Book this room
+                </a>
+              <?php elseif ($hasStayDates && ($availMap[$r['id']] ?? 0) < 1): ?>
+                <span class="text-stone-600">Sold out for these dates</span>
+              <?php endif; ?>
             </article>
           <?php endforeach; ?>
         </div>

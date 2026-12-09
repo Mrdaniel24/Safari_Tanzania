@@ -25,8 +25,10 @@ try {
 $cover = $roomImages[0] ?? ($room['image_url'] ?: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=80');
 
 $errors = [];
-$check_in = $_POST['check_in'] ?? '';
-$check_out = $_POST['check_out'] ?? '';
+$check_in = $_POST['check_in'] ?? $_GET['check_in'] ?? '';
+$check_in = is_string($check_in) ? $check_in : '';
+$check_out = $_POST['check_out'] ?? $_GET['check_out'] ?? '';
+$check_out = is_string($check_out) ? $check_out : '';
 $guests = (int)($_POST['guests'] ?? 1);
 $estimatedNights = 0;
 $estimatedTotal = 0.0;

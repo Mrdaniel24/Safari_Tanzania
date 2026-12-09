@@ -1,0 +1,396 @@
+-- Safari Tanzania schema. Import into an empty MySQL or MariaDB database.
+SET NAMES utf8mb4;
+
+CREATE TABLE `accommodations` (
+  `id` int(11) NOT NULL,
+  `owner_id` int(11) NOT NULL,
+  `accommodation_type` enum('guest_house','lodge','hotel') DEFAULT NULL,
+  `name` varchar(150) NOT NULL,
+  `description` text DEFAULT NULL,
+  `location` varchar(150) NOT NULL,
+  `region` varchar(100) DEFAULT NULL,
+  `district` varchar(120) DEFAULT NULL,
+  `ward_area` varchar(150) DEFAULT NULL,
+  `area_other` varchar(150) DEFAULT NULL,
+  `latitude` decimal(10,7) DEFAULT NULL,
+  `longitude` decimal(10,7) DEFAULT NULL,
+  `address` varchar(255) DEFAULT NULL,
+  `rating` decimal(2,1) DEFAULT 0.0,
+  `image_url` varchar(500) DEFAULT NULL,
+  `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `accommodation_amenities` (
+  `id` int(11) NOT NULL,
+  `accommodation_id` int(11) NOT NULL,
+  `amenity_id` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `accommodation_images` (
+  `id` int(11) NOT NULL,
+  `accommodation_id` int(11) NOT NULL,
+  `image_path` varchar(500) NOT NULL,
+  `original_name` varchar(255) DEFAULT NULL,
+  `is_cover` tinyint(1) NOT NULL DEFAULT 0,
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `accommodation_services` (
+  `id` int(11) NOT NULL,
+  `accommodation_id` int(11) NOT NULL,
+  `name` varchar(120) NOT NULL,
+  `description` text DEFAULT NULL,
+  `price` decimal(10,2) DEFAULT NULL,
+  `is_visible` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `accommodation_workers` (
+  `id` int(11) NOT NULL,
+  `accommodation_id` int(11) NOT NULL,
+  `worker_id` int(11) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `activity_logs` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) DEFAULT NULL,
+  `action` varchar(255) NOT NULL,
+  `meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`meta`)),
+  `ip_address` varchar(45) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `admin_logs` (
+  `id` int(11) NOT NULL,
+  `admin_id` int(11) NOT NULL,
+  `action` text NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `amenities` (
+  `id` int(11) NOT NULL,
+  `name` varchar(100) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `bookings` (
+  `id` int(11) NOT NULL,
+  `traveler_id` int(11) NOT NULL,
+  `accommodation_id` int(11) DEFAULT NULL,
+  `room_id` int(11) NOT NULL,
+  `check_in` date NOT NULL,
+  `check_out` date NOT NULL,
+  `nights` int(11) DEFAULT NULL,
+  `guests` int(11) NOT NULL DEFAULT 1,
+  `total_price` decimal(10,2) NOT NULL,
+  `booking_status` enum('confirmed','cancelled','completed') NOT NULL DEFAULT 'confirmed',
+  `payment_status` enum('pending','paid','failed') NOT NULL DEFAULT 'pending',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `booking_items` (
+  `id` int(11) NOT NULL,
+  `booking_id` int(11) NOT NULL,
+  `room_id` int(11) NOT NULL,
+  `rooms_booked` int(11) NOT NULL DEFAULT 1,
+  `price_per_room` decimal(10,2) NOT NULL,
+  `subtotal` decimal(12,2) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `notifications` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `type` varchar(80) NOT NULL,
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`payload`)),
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `owner_verifications` (
+  `id` int(11) NOT NULL,
+  `owner_id` int(11) NOT NULL,
+  `business_name` varchar(150) NOT NULL,
+  `property_type` enum('guest_house','lodge','hotel') NOT NULL,
+  `registration_number` varchar(100) NOT NULL,
+  `business_address` varchar(255) NOT NULL,
+  `document_path` varchar(500) NOT NULL,
+  `document_name` varchar(255) NOT NULL,
+  `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  `admin_notes` text DEFAULT NULL,
+  `submitted_at` timestamp NULL DEFAULT current_timestamp(),
+  `reviewed_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `payments` (
+  `id` int(11) NOT NULL,
+  `booking_id` int(11) NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `payment_method` enum('card','mobile_money','bank_transfer') NOT NULL,
+  `transaction_reference` varchar(150) DEFAULT NULL,
+  `payment_status` enum('success','failed') NOT NULL DEFAULT 'success',
+  `paid_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `platform_settings` (
+  `key` varchar(100) NOT NULL,
+  `value` text DEFAULT NULL,
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `rooms` (
+  `id` int(11) NOT NULL,
+  `accommodation_id` int(11) NOT NULL,
+  `room_type` varchar(100) NOT NULL,
+  `price` decimal(10,2) NOT NULL,
+  `capacity` int(11) NOT NULL DEFAULT 1,
+  `total_rooms` int(11) NOT NULL DEFAULT 1,
+  `room_amenities` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `room_images` (
+  `id` int(11) NOT NULL,
+  `room_id` int(11) NOT NULL,
+  `image_path` varchar(500) NOT NULL,
+  `original_name` varchar(255) DEFAULT NULL,
+  `is_cover` tinyint(1) NOT NULL DEFAULT 0,
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `room_inventory` (
+  `id` int(11) NOT NULL,
+  `room_id` int(11) NOT NULL,
+  `inventory_date` date NOT NULL,
+  `booked_rooms` int(11) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `security_events` (
+  `id` bigint(20) NOT NULL,
+  `user_id` bigint(20) DEFAULT NULL,
+  `event_type` varchar(100) NOT NULL,
+  `meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`meta`)),
+  `created_at` datetime DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `service_images` (
+  `id` int(11) NOT NULL,
+  `service_id` int(11) NOT NULL,
+  `image_path` varchar(500) NOT NULL,
+  `original_name` varchar(255) DEFAULT NULL,
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `users` (
+  `id` int(11) NOT NULL,
+  `full_name` varchar(100) NOT NULL,
+  `email` varchar(150) NOT NULL,
+  `phone` varchar(20) DEFAULT NULL,
+  `password` varchar(255) NOT NULL,
+  `role` enum('traveler','owner','admin','worker') NOT NULL DEFAULT 'traveler',
+  `owner_id` int(11) DEFAULT NULL,
+  `status` enum('active','suspended') NOT NULL DEFAULT 'active',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `accommodations`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_acc_owner` (`owner_id`);
+
+ALTER TABLE `accommodation_amenities`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uniq_acc_amenity` (`accommodation_id`,`amenity_id`),
+  ADD KEY `fk_aa_amenity` (`amenity_id`);
+
+ALTER TABLE `accommodation_images`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_acc_image_acc` (`accommodation_id`);
+
+ALTER TABLE `accommodation_services`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_service_acc` (`accommodation_id`);
+
+ALTER TABLE `accommodation_workers`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uniq_acc_worker` (`accommodation_id`,`worker_id`),
+  ADD KEY `fk_aw_worker` (`worker_id`);
+
+ALTER TABLE `activity_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_activity_user` (`user_id`);
+
+ALTER TABLE `admin_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_log_admin` (`admin_id`);
+
+ALTER TABLE `amenities`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `name` (`name`);
+
+ALTER TABLE `bookings`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_book_user` (`traveler_id`),
+  ADD KEY `fk_book_room` (`room_id`);
+
+ALTER TABLE `booking_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_bi_booking` (`booking_id`),
+  ADD KEY `fk_bi_room` (`room_id`);
+
+ALTER TABLE `notifications`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_notif_user` (`user_id`);
+
+ALTER TABLE `owner_verifications`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `owner_id` (`owner_id`);
+
+ALTER TABLE `payments`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_pay_book` (`booking_id`);
+
+ALTER TABLE `platform_settings`
+  ADD PRIMARY KEY (`key`);
+
+ALTER TABLE `rooms`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_room_acc` (`accommodation_id`);
+
+ALTER TABLE `room_images`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_room_image_room` (`room_id`);
+
+ALTER TABLE `room_inventory`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uniq_room_date` (`room_id`,`inventory_date`);
+
+ALTER TABLE `security_events`
+  ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `service_images`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_service_image_service` (`service_id`);
+
+ALTER TABLE `users`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `email` (`email`),
+  ADD KEY `fk_user_owner` (`owner_id`);
+
+ALTER TABLE `accommodations`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `accommodation_amenities`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `accommodation_images`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `accommodation_services`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `accommodation_workers`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `activity_logs`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `admin_logs`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `amenities`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `bookings`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `booking_items`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `notifications`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `owner_verifications`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `payments`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `rooms`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `room_images`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `room_inventory`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `security_events`
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `service_images`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `users`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `accommodations`
+  ADD CONSTRAINT `fk_acc_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `accommodation_amenities`
+  ADD CONSTRAINT `fk_aa_acc` FOREIGN KEY (`accommodation_id`) REFERENCES `accommodations` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_aa_amenity` FOREIGN KEY (`amenity_id`) REFERENCES `amenities` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `accommodation_images`
+  ADD CONSTRAINT `fk_acc_image_acc` FOREIGN KEY (`accommodation_id`) REFERENCES `accommodations` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `accommodation_services`
+  ADD CONSTRAINT `fk_service_acc` FOREIGN KEY (`accommodation_id`) REFERENCES `accommodations` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `accommodation_workers`
+  ADD CONSTRAINT `fk_aw_acc` FOREIGN KEY (`accommodation_id`) REFERENCES `accommodations` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_aw_worker` FOREIGN KEY (`worker_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `activity_logs`
+  ADD CONSTRAINT `fk_activity_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `admin_logs`
+  ADD CONSTRAINT `fk_log_admin` FOREIGN KEY (`admin_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `bookings`
+  ADD CONSTRAINT `fk_book_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_book_user` FOREIGN KEY (`traveler_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `booking_items`
+  ADD CONSTRAINT `fk_bi_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_bi_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `notifications`
+  ADD CONSTRAINT `fk_notif_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `owner_verifications`
+  ADD CONSTRAINT `fk_owner_verification_user` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `payments`
+  ADD CONSTRAINT `fk_pay_book` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `rooms`
+  ADD CONSTRAINT `fk_room_acc` FOREIGN KEY (`accommodation_id`) REFERENCES `accommodations` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `room_images`
+  ADD CONSTRAINT `fk_room_image_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `room_inventory`
+  ADD CONSTRAINT `fk_ri_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `service_images`
+  ADD CONSTRAINT `fk_service_image_service` FOREIGN KEY (`service_id`) REFERENCES `accommodation_services` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `users`
+  ADD CONSTRAINT `fk_user_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;

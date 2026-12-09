@@ -10,6 +10,22 @@ $page    = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 6;
 $offset  = ($page - 1) * $perPage;
 
+$checkIn = is_string($_GET['check_in'] ?? null) ? $_GET['check_in'] : '';
+$checkOut = is_string($_GET['check_out'] ?? null) ? $_GET['check_out'] : '';
+$today = (new DateTimeImmutable('today', new DateTimeZone('Africa/Dar_es_Salaam')))->format('Y-m-d');
+$dateRequested = $checkIn !== '' || $checkOut !== '';
+$dateError = '';
+if ($dateRequested) {
+    $start = DateTimeImmutable::createFromFormat('!Y-m-d', $checkIn);
+    $end = DateTimeImmutable::createFromFormat('!Y-m-d', $checkOut);
+    if (!$start || !$end || $start->format('Y-m-d') !== $checkIn ||
+        $end->format('Y-m-d') !== $checkOut || $checkIn < $today || $checkOut <= $checkIn) {
+        $dateError = 'Select both dates. Check-in must be today or later, and check-out must be after check-in.';
+    }
+}
+$hasDates = $dateRequested && $dateError === '';
+$detailDates = $hasDates ? '&' . http_build_query(['check_in' => $checkIn, 'check_out' => $checkOut]) : '';
+
 $where  = ["a.status = 'approved'"];
 $params = [];
 
@@ -64,6 +80,18 @@ if (isset($priceRanges[$price])) {
     }
 }
 
+if ($hasDates) {
+    $roomJoin = str_replace('LEFT JOIN rooms', 'INNER JOIN rooms', $roomJoin);
+    $where[] = "r.total_rooms > COALESCE((
+        SELECT MAX(ri.booked_rooms) FROM room_inventory ri
+        WHERE ri.room_id = r.id AND ri.inventory_date >= :check_in AND ri.inventory_date < :check_out
+    ), 0)";
+    $params[':check_in'] = $checkIn;
+    $params[':check_out'] = $checkOut;
+} elseif ($dateError !== '') {
+    $where[] = '1 = 0';
+}
+
 $whereSql = implode(' AND ', $where);
 
 $countSql = "SELECT COUNT(DISTINCT a.id) FROM accommodations a
@@ -106,7 +134,7 @@ $mapProps = array_map(fn($a) => [
     'price'    => $a['from_price'] !== null ? (float)$a['from_price'] : null,
     'rating'   => (float)$a['rating'],
     'image'    => $a['image_url'] ?: '',
-    'url'      => base_url('public/accommodation_details.php?id=' . (int)$a['id']),
+    'url'      => base_url('public/accommodation_details.php?id=' . (int)$a['id'] . $detailDates),
 ], $rows);
 
 $user = $_SESSION['user_id'] ?? null;
@@ -215,7 +243,7 @@ $dashUrl = $role === 'owner'
 
 <!-- FILTERS -->
 <section class="max-w-7xl mx-auto px-6 -mt-8">
-  <form method="get" class="bg-white rounded-2xl shadow-lg border border-stone-100 p-5 grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-4 items-end">
+  <form method="get" class="bg-white rounded-2xl shadow-lg border border-stone-100 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
     <label class="block">
       <span class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">Hotel or area</span>
       <input type="search" name="q" value="<?= e($q) ?>" placeholder="Hotel, district or town"
@@ -252,11 +280,25 @@ $dashUrl = $role === 'owner'
       </select>
     </label>
 
+    <label class="block">
+      <span class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">Check-in</span>
+      <input type="date" name="check_in" min="<?= e($today) ?>" value="<?= e($checkIn) ?>" class="w-full rounded-lg border-stone-200 text-sm">
+    </label>
+    <label class="block">
+      <span class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">Check-out</span>
+      <input type="date" name="check_out" min="<?= e($today) ?>" value="<?= e($checkOut) ?>" class="w-full rounded-lg border-stone-200 text-sm">
+    </label>
     <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg px-6 py-3 inline-flex items-center justify-center gap-2">
       <span class="material-symbols-outlined" style="font-size:20px;">search</span>
       Apply Filters
     </button>
   </form>
+
+  <?php if ($dateError !== ''): ?>
+    <p role="alert" class="mt-3 text-red-700"><?= e($dateError) ?></p>
+  <?php elseif ($hasDates): ?>
+    <p class="mt-3 text-stone-700">Showing stays with rooms available for every night from <?= e($checkIn) ?> to <?= e($checkOut) ?>.</p>
+  <?php endif; ?>
 
   <!-- Active filter chips -->
   <?php
@@ -355,7 +397,7 @@ $dashUrl = $role === 'owner'
                   <span class="text-stone-500 text-sm">Price on request</span>
                 <?php endif; ?>
               </p>
-              <a href="<?= e(base_url('public/accommodation_details.php?id=' . (int)$a['id'])) ?>"
+              <a href="<?= e(base_url('public/accommodation_details.php?id=' . (int)$a['id'] . $detailDates)) ?>"
                  class="bg-stone-900 text-white text-sm font-semibold px-4 py-2 rounded-full hover:bg-amber-600">
                 View Details
               </a>

@@ -595,11 +595,11 @@ if (!$galleryImages) $galleryImages = [$heroImg];
           <?= csrf_field() ?>
           <div>
             <label class="block text-sm text-stone-600">Check-in</label>
-            <input type="date" name="check_in" class="w-full border rounded px-3 py-2" required>
+            <input type="date" name="check_in" value="<?= e(is_string($_GET['check_in'] ?? null) ? $_GET['check_in'] : '') ?>" class="w-full border rounded px-3 py-2" required>
           </div>
           <div>
             <label class="block text-sm text-stone-600">Check-out</label>
-            <input type="date" name="check_out" class="w-full border rounded px-3 py-2" required>
+            <input type="date" name="check_out" value="<?= e(is_string($_GET['check_out'] ?? null) ? $_GET['check_out'] : '') ?>" class="w-full border rounded px-3 py-2" required>
           </div>
           <div>
             <label class="block text-sm text-stone-600">Guests</label>

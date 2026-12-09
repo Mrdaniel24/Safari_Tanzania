@@ -14,7 +14,7 @@ function getAvailableRooms(int $accommodationId, string $checkIn, string $checkO
                    IFNULL(MAX(ri.booked_rooms), 0) AS max_booked
             FROM rooms r
             LEFT JOIN room_inventory ri
-              ON ri.room_id = r.id AND ri.inventory_date BETWEEN :check_in AND :check_out
+              ON ri.room_id = r.id AND ri.inventory_date >= :check_in AND ri.inventory_date < :check_out
             WHERE r.accommodation_id = :acc_id
             GROUP BY r.id, r.room_type, r.capacity, r.price, r.total_rooms";
 

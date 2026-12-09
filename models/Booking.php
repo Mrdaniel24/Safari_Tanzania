@@ -16,7 +16,7 @@ function createBooking(int $travelerId, int $accommodationId, string $checkIn, s
     $d2 = new DateTime($checkOut);
     $interval = $d1->diff($d2);
     $nights = (int)$interval->days;
-    if ($nights <= 0) throw new InvalidArgumentException('Check-out must be after check-in');
+    if ($d2 <= $d1) throw new InvalidArgumentException('Check-out must be after check-in');
 
     // compute total
     $total = 0.0;
@@ -34,7 +34,7 @@ function createBooking(int $travelerId, int $accommodationId, string $checkIn, s
                             COALESCE(MAX(ri.booked_rooms), 0) AS max_booked
                      FROM rooms r
                      LEFT JOIN room_inventory ri
-                        ON ri.room_id = r.id AND ri.inventory_date BETWEEN :check_in AND :check_out
+                        ON ri.room_id = r.id AND ri.inventory_date >= :check_in AND ri.inventory_date < :check_out
                      WHERE r.accommodation_id = :acc_id
                      GROUP BY r.id, r.total_rooms";
         $checkStmt = $pdo->prepare($checkSql);
@@ -83,7 +83,7 @@ function createBooking(int $travelerId, int $accommodationId, string $checkIn, s
 
         $invSql = "INSERT INTO room_inventory (room_id, inventory_date, booked_rooms)
                    VALUES (:room_id, :inv_date, :qty)
-                   ON DUPLICATE KEY UPDATE booked_rooms = booked_rooms + :qty";
+                   ON DUPLICATE KEY UPDATE booked_rooms = booked_rooms + :qty_update";
         $invStmt = $pdo->prepare($invSql);
 
         $period = new DatePeriod($d1, new DateInterval('P1D'), $d2);
@@ -104,7 +104,7 @@ function createBooking(int $travelerId, int $accommodationId, string $checkIn, s
 
             foreach ($period as $dt) {
                 $date = $dt->format('Y-m-d');
-                $invStmt->execute([':room_id' => $roomId, ':inv_date' => $date, ':qty' => $roomsQty]);
+                $invStmt->execute([':room_id' => $roomId, ':inv_date' => $date, ':qty' => $roomsQty, ':qty_update' => $roomsQty]);
             }
         }
 

@@ -14,7 +14,7 @@ function getAvailableRooms(int $accommodationId, string $checkIn, string $checkO
                    IFNULL(MAX(ri.booked_rooms), 0) AS max_booked
             FROM rooms r
             LEFT JOIN room_inventory ri
-              ON ri.room_id = r.id AND ri.inventory_date BETWEEN :check_in AND :check_out
+              ON ri.room_id = r.id AND ri.inventory_date >= :check_in AND ri.inventory_date < :check_out
             WHERE r.accommodation_id = :acc_id
             GROUP BY r.id, r.room_type, r.capacity, r.price, r.total_rooms";
 
@@ -36,6 +36,27 @@ function getAvailableRooms(int $accommodationId, string $checkIn, string $checkO
         ];
     }
 
+    // Show the average nightly rate across the requested stay when date-specific rates exist.
+    $rateStmt = $pdo->prepare('SELECT AVG(price) FROM room_rate_calendar WHERE room_id = ? AND rate_date >= ? AND rate_date < ?');
+    foreach ($result as &$room) {
+        $rateStmt->execute([$room['id'], $checkIn, $checkOut]);
+        $dateRate = $rateStmt->fetchColumn();
+        if ($dateRate !== false && $dateRate !== null) {
+            // Base rates apply to nights without an override; calculate a complete stay average.
+            $overrideStmt = $pdo->prepare('SELECT rate_date, price FROM room_rate_calendar WHERE room_id = ? AND rate_date >= ? AND rate_date < ?');
+            $overrideStmt->execute([$room['id'], $checkIn, $checkOut]);
+            $overrides = [];
+            foreach ($overrideStmt->fetchAll() as $override) $overrides[$override['rate_date']] = (float)$override['price'];
+            $nightCount = (int)((new DateTime($checkIn))->diff(new DateTime($checkOut))->days);
+            $sum = 0.0;
+            for ($i = 0; $i < $nightCount; $i++) {
+                $night = (new DateTime($checkIn))->modify('+' . $i . ' days')->format('Y-m-d');
+                $sum += $overrides[$night] ?? $room['price'];
+            }
+            if ($nightCount > 0) $room['price'] = $sum / $nightCount;
+        }
+    }
+    unset($room);
     return $result;
 }
 

@@ -1,18 +1,19 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/auth.php';
+require_once __DIR__ . '/../models/Booking.php';
 checkRole('traveler');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cancel') {
     csrf_verify($_POST['_csrf'] ?? null);
     $bid = (int)($_POST['booking_id'] ?? 0);
-    $upd = $pdo->prepare(
-        'UPDATE bookings
-         SET booking_status = "cancelled"
-         WHERE id = ? AND traveler_id = ? AND booking_status = "confirmed"'
-    );
-    $upd->execute([$bid, (int)$_SESSION['user_id']]);
-    flash_set($upd->rowCount() ? 'success' : 'error', $upd->rowCount() ? 'Booking cancelled.' : 'Could not cancel that booking.');
+    try {
+        $cancelled = cancelTravelerBooking($bid, (int)$_SESSION['user_id']);
+        flash_set($cancelled ? 'success' : 'error', $cancelled ? 'Booking cancelled. Room availability was updated.' : 'This booking cannot be cancelled online.');
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+        flash_set('error', 'Cancellation could not be saved. Please try again.');
+    }
     redirect('traveler/my_bookings.php');
 }
 
@@ -171,10 +172,10 @@ $logoUrl = base_url('assets/images/logo-cropped-transparent.png');
                     <span class="material-symbols-outlined" style="font-size:16px;">receipt_long</span>Receipt
                   </a>
                 <?php endif; ?>
-                <?php if ($b['payment_status'] === 'pending' && $b['booking_status'] === 'confirmed'): ?>
+                <?php if (DEMO_PAYMENTS && $b['payment_status'] === 'pending' && $b['booking_status'] === 'confirmed'): ?>
                   <a href="<?= e(base_url('traveler/payment.php?booking_id=' . (int)$b['id'])) ?>" class="primary-action inline-flex items-center gap-1 px-4 py-2 rounded-full text-sm font-semibold">Pay</a>
                 <?php endif; ?>
-                <?php if ($b['booking_status'] === 'confirmed'): ?>
+                <?php if ($b['booking_status'] === 'confirmed' && $b['payment_status'] !== 'paid'): ?>
                   <form method="post" onsubmit="return confirm('Cancel this booking?');">
                     <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="action" value="cancel">

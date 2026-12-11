@@ -76,9 +76,8 @@ try {
     foreach ($items as $it) {
         $roomId = (int)($it['room_id'] ?? 0);
         $rooms = (int)($it['rooms'] ?? 0);
-        $price = (float)($it['price'] ?? 0.0);
-        if ($roomId <= 0 || $rooms <= 0 || $price <= 0.0) continue;
-        $norm[] = ['room_id' => $roomId, 'rooms' => $rooms, 'price' => $price];
+        if ($roomId <= 0 || $rooms <= 0) continue;
+        $norm[] = ['room_id' => $roomId, 'rooms' => $rooms];
     }
     if (empty($norm)) {
         http_response_code(400);
@@ -86,11 +85,19 @@ try {
         exit;
     }
 
-    $bookingId = createBooking($userId, $accId, $checkIn, $checkOut, $guests, $norm);
+    $source = ($data['source'] ?? '') === 'hotel_website' ? 'hotel_website' : 'marketplace';
+    $bookingId = createBooking($userId, $accId, $checkIn, $checkOut, $guests, $norm, $source);
     rate_limit_clear('booking');
     echo json_encode(['success' => true, 'booking_id' => $bookingId]);
+} catch (DomainException $e) {
+    http_response_code(409);
+    echo json_encode(['error' => $e->getMessage()]);
+} catch (InvalidArgumentException $e) {
+    http_response_code(400);
+    echo json_encode(['error' => $e->getMessage()]);
 } catch (Throwable $e) {
+    error_log($e->getMessage());
     rate_limit_tick('booking');
     http_response_code(500);
-    echo json_encode(['error' => 'Could not create booking', 'message' => $e->getMessage()]);
+    echo json_encode(['error' => 'Could not create booking']);
 }

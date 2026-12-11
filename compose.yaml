@@ -1,0 +1,36 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: staging/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: safari_tanzania
+      DB_USER: safari
+      DB_PASS: "${SAFARI_DB_PASSWORD:?Set SAFARI_DB_PASSWORD for staging}"
+      DEMO_PAYMENTS: "0"
+      SAFARI_PUBLIC_ORIGIN: "${SAFARI_PUBLIC_ORIGIN:-http://localhost:8080}"
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: safari_tanzania
+      MARIADB_USER: safari
+      MARIADB_PASSWORD: "${SAFARI_DB_PASSWORD:?Set SAFARI_DB_PASSWORD for staging}"
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - safari-staging-db:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  safari-staging-db:

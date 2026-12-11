@@ -33,12 +33,18 @@ $allowed = ['all', 'confirmed', 'completed', 'cancelled'];
 if (!in_array($filter, $allowed, true)) $filter = 'all';
 
 $sql = "
-    SELECT b.*, u.full_name AS traveler_name, u.email AS traveler_email,
-           r.room_type, a.name AS acc_name, a.location
+    SELECT b.*, COALESCE(u.full_name,g.full_name,'Walk-in guest') AS traveler_name, COALESCE(u.email,g.email) AS traveler_email,
+           r.room_type, a.name AS acc_name, a.location,
+           (SELECT JSON_UNQUOTE(JSON_EXTRACT(l.meta, '$.source'))
+            FROM activity_logs l
+            WHERE l.user_id = b.traveler_id AND l.action = 'create_booking'
+              AND JSON_EXTRACT(l.meta, '$.booking_id') = b.id
+            ORDER BY l.id DESC LIMIT 1) AS booking_source
     FROM bookings b
     JOIN rooms r ON r.id = b.room_id
     JOIN accommodations a ON a.id = r.accommodation_id
-    JOIN users u ON u.id = b.traveler_id
+    LEFT JOIN users u ON u.id = b.traveler_id
+    LEFT JOIN hotel_guests g ON g.id = b.guest_profile_id
     WHERE a.owner_id = ?
 ";
 $params = [$ownerId];
@@ -93,6 +99,7 @@ include __DIR__ . '/../includes/header.php';
                         <tr>
                             <th class="px-6 py-4">Traveler</th>
                             <th class="px-6 py-4">Property / Room</th>
+                            <th class="px-6 py-4">Channel</th>
                             <th class="px-6 py-4">Check-in</th>
                             <th class="px-6 py-4">Check-out</th>
                             <th class="px-6 py-4">Guests</th>
@@ -113,6 +120,7 @@ include __DIR__ . '/../includes/header.php';
                                 <p class="font-medium text-zinc-900"><?= e($b['acc_name']) ?></p>
                                 <p class="text-xs text-zinc-500"><?= e($b['room_type']) ?></p>
                             </td>
+                            <td class="px-6 py-4 text-zinc-600"><?= $b['booking_source'] === 'hotel_website' ? 'Hotel website' : ($b['booking_source'] === 'marketplace' ? 'Safari Tanzania' : '—') ?></td>
                             <td class="px-6 py-4 text-zinc-600"><?= e($b['check_in']) ?></td>
                             <td class="px-6 py-4 text-zinc-600"><?= e($b['check_out']) ?></td>
                             <td class="px-6 py-4 text-zinc-600"><?= (int)$b['guests'] ?></td>

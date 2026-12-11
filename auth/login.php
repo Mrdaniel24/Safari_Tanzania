@@ -65,6 +65,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
                 }
 
+                $roomBooking = $_SESSION['resume_room_booking'] ?? null;
+                unset($_SESSION['resume_room_booking']);
+                if ($user['role'] === 'traveler' && is_array($roomBooking)) {
+                    redirect('traveler/book_room.php?' . http_build_query($roomBooking));
+                }
+
                 switch ($user['role']) {
                     case 'owner':  redirect('owner/dashboard.php');
                     case 'admin':  redirect('admin/dashboard.php');

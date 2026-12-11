@@ -114,6 +114,16 @@ $cls = fn(string $p) => $ap === $p
             <a href="<?= e(base_url('owner/bookings.php')) ?>" class="<?= $cls('bookings') ?>">
                 <span class="material-symbols-outlined">calendar_month</span><span>Bookings</span>
             </a>
+            <a href="<?= e(base_url('owner/operations.php')) ?>" class="<?= $cls('operations') ?>">
+                <span class="material-symbols-outlined">concierge</span><span>Front Desk & Housekeeping</span>
+            </a>
+            <a href="<?= e(base_url('owner/room_units.php')) ?>" class="<?= $cls('room-units') ?>"><span class="material-symbols-outlined">meeting_room</span><span>Physical Rooms</span></a>
+            <a href="<?= e(base_url('owner/room_allocation.php')) ?>" class="<?= $cls('room-allocation') ?>"><span class="material-symbols-outlined">door_front</span><span>Room Allocation</span></a>
+            <a href="<?= e(base_url('owner/guests.php')) ?>" class="<?= $cls('guests') ?>"><span class="material-symbols-outlined">groups</span><span>Guests & Walk-ins</span></a>
+            <a href="<?= e(base_url('owner/pos.php')) ?>" class="<?= $cls('pos') ?>"><span class="material-symbols-outlined">point_of_sale</span><span>Restaurant POS</span></a>
+            <a href="<?= e(base_url('owner/expenses.php')) ?>" class="<?= $cls('expenses') ?>"><span class="material-symbols-outlined">receipt_long</span><span>Expenses</span></a>
+            <a href="<?= e(base_url('owner/financial_reports.php')) ?>" class="<?= $cls('financial-reports') ?>"><span class="material-symbols-outlined">monitoring</span><span>Financial Reports</span></a>
+            <a href="<?= e(base_url('owner/staff_roles.php')) ?>" class="<?= $cls('staff-roles') ?>"><span class="material-symbols-outlined">admin_panel_settings</span><span>Staff Roles</span></a>
             <a href="<?= e(base_url('owner/reports.php')) ?>" class="<?= $cls('reports') ?>">
                 <span class="material-symbols-outlined">bar_chart</span><span>Reports</span>
             </a>

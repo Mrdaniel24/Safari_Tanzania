@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/security.php';
 require_once __DIR__ . '/../models/Availability.php';
@@ -21,18 +21,19 @@ $canPreview = $acc && (
     || ($currentRole === 'owner' && $currentUserId === (int)$acc['owner_id'])
 );
 if (!$canPreview) { http_response_code(404); die('Accommodation not found.'); }
+$bookingSource = ($_GET['source'] ?? '') === 'hotel_website' ? 'hotel_website' : 'marketplace';
 $isPreviewOnly = $acc['status'] !== 'approved';
 
 $rooms = $pdo->prepare('SELECT * FROM rooms WHERE accommodation_id = ? ORDER BY price ASC');
 $rooms->execute([$id]);
 $rooms = $rooms->fetchAll();
 
-// Compute availability for today->tomorrow to show a useful default available count
-$today = (new DateTime('today'))->format('Y-m-d');
-$tomorrow = (new DateTime('tomorrow'))->format('Y-m-d');
-$availList = getAvailableRooms($id, $today, $tomorrow);
-$availMap = [];
-foreach ($availList as $ar) { $availMap[$ar['id']] = $ar; }
+$today = date('Y-m-d');
+$stayStart = is_string($_GET['check_in'] ?? null) ? $_GET['check_in'] : '';
+$stayEnd = is_string($_GET['check_out'] ?? null) ? $_GET['check_out'] : '';
+$hasStayDates = validate_date($stayStart) && validate_date($stayEnd)
+    && $stayStart >= $today && $stayEnd > $stayStart;
+$availMap = $hasStayDates ? array_column(getAvailableRooms($id, $stayStart, $stayEnd), 'available_rooms', 'id') : [];
 $roomImagesByRoom = [];
 try {
     $roomIds = array_map(fn($r) => (int)$r['id'], $rooms);
@@ -48,6 +49,38 @@ try {
     $roomImagesByRoom = [];
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ask_service') {
+    if ($currentUserId < 1 || $currentRole !== 'traveler' || $isPreviewOnly) {
+        http_response_code(403);
+        exit('Sign in as a traveler to request an experience.');
+    }
+    $token = $_POST['csrf_token'] ?? null;
+    if (!is_string($token) || !validate_csrf($token)) {
+        http_response_code(403);
+        exit('Invalid form token.');
+    }
+    $serviceId = filter_input(INPUT_POST, 'service_id', FILTER_VALIDATE_INT);
+    $party = filter_input(INPUT_POST, 'party', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 50]]);
+    $requested = is_string($_POST['requested_date'] ?? null) ? $_POST['requested_date'] : '';
+    $serviceQuery = $pdo->prepare('SELECT name, price FROM accommodation_services
+        WHERE id = ? AND accommodation_id = ? AND is_visible = 1');
+    $serviceQuery->execute([$serviceId, $id]);
+    $service = $serviceQuery->fetch();
+    if (!$service || !$party || !validate_date($requested) || $requested < date('Y-m-d')) {
+        flash_set('error', 'Choose an available experience, a future date and a valid group size.');
+    } else {
+        $inquiry = $pdo->prepare("INSERT INTO notifications (user_id, type, payload)
+            VALUES (?, 'experience_inquiry', ?)");
+        $inquiry->execute([(int)$acc['owner_id'], json_encode([
+            'accommodation_id' => $id, 'service' => $service['name'], 'price' => $service['price'],
+            'date' => $requested, 'party' => $party, 'traveler_id' => $currentUserId,
+        ], JSON_THROW_ON_ERROR)]);
+        flash_set('success', 'Your inquiry was sent to the hotel. The hotel must confirm availability and price.');
+    }
+    redirect('public/accommodation_details.php?id=' . $id . '#services');
+}
+
+$serviceMessages = flash_pull();
 $services = [];
 $serviceImagesByService = [];
 try {
@@ -421,7 +454,17 @@ if (!$galleryImages) $galleryImages = [$heroImg];
     <?php endif; ?>
 
     <div class="details-content-section">
-      <h2 class="text-2xl font-extrabold mb-5">Available Room Types</h2>
+      <h2 class="text-2xl font-extrabold mb-5" id="room-types">Room Types</h2>
+      <form method="get" action="#room-types" class="flex flex-wrap gap-3 items-end mb-5">
+        <input type="hidden" name="id" value="<?= $id ?>">
+        <input type="hidden" name="source" value="<?= e($bookingSource) ?>">
+        <label>Check-in <input type="date" name="check_in" min="<?= e($today) ?>" value="<?= e($stayStart) ?>" required></label>
+        <label>Check-out <input type="date" name="check_out" min="<?= e($today) ?>" value="<?= e($stayEnd) ?>" required></label>
+        <button type="submit" class="rounded bg-emerald-800 text-white px-3 py-2">Check room availability</button>
+      </form>
+      <?php if (!$hasStayDates && ($stayStart !== '' || $stayEnd !== '')): ?>
+        <p role="alert" class="text-red-700">Choose valid dates with check-out after check-in.</p>
+      <?php endif; ?>
       <?php if (!$rooms): ?>
         <p class="text-stone-500">This property has no rooms listed yet.</p>
       <?php else: ?>
@@ -440,7 +483,7 @@ if (!$galleryImages) $galleryImages = [$heroImg];
                   </span>
                   <span class="inline-flex items-center gap-1">
                     <span class="material-symbols-outlined" style="font-size:18px;">bed</span>
-                    <?= (int)($availMap[$r['id']]['available_rooms'] ?? $r['total_rooms']) ?> available
+                    <?= $hasStayDates ? (int)($availMap[$r['id']] ?? 0) . ' available' : 'Choose dates to see availability' ?>
                   </span>
                 </div>
                 <?php if (!empty($r['description'])): ?>
@@ -463,10 +506,15 @@ if (!$galleryImages) $galleryImages = [$heroImg];
                   </div>
                 <?php endif; ?>
               </div>
-              <a href="<?= e(base_url('traveler/book_room.php?room_id=' . (int)$r['id'])) ?>"
-                 class="inline-flex justify-center bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-lg transition whitespace-nowrap">
-                Book Now
-              </a>
+              <?php if (!$isPreviewOnly && $hasStayDates && ($availMap[$r['id']] ?? 0) > 0): ?>
+                <a href="<?= e(base_url('traveler/book_room.php?' . http_build_query([
+                    'room_id' => (int)$r['id'], 'check_in' => $stayStart, 'check_out' => $stayEnd, 'source' => $bookingSource,
+                ]))) ?>" class="inline-flex justify-center bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-lg whitespace-nowrap">
+                  Book this room
+                </a>
+              <?php elseif ($hasStayDates && ($availMap[$r['id']] ?? 0) < 1): ?>
+                <span class="text-stone-600">Sold out for these dates</span>
+              <?php endif; ?>
             </article>
           <?php endforeach; ?>
         </div>
@@ -476,6 +524,9 @@ if (!$galleryImages) $galleryImages = [$heroImg];
     <?php if ($services): ?>
       <div class="details-content-section" id="services">
         <h2 class="text-2xl font-extrabold mb-5">Services & Experiences</h2>
+        <?php foreach ($serviceMessages as $message): ?>
+          <p role="status" class="mb-4"><?= e($message['msg']) ?></p>
+        <?php endforeach; ?>
         <div class="service-card-grid">
           <?php foreach ($services as $s): ?>
             <article class="service-detail-card">
@@ -497,6 +548,20 @@ if (!$galleryImages) $galleryImages = [$heroImg];
               </div>
               <?php if (!empty($s['description'])): ?>
                 <p class="text-stone-600 mt-3 leading-relaxed"><?= e($s['description']) ?></p>
+              <?php endif; ?>
+              <?php if (!$isPreviewOnly && $currentRole === 'traveler'): ?>
+                <details class="mt-4"><summary class="cursor-pointer font-semibold">Ask the hotel</summary>
+                  <form method="post" class="grid gap-3 mt-3">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="ask_service">
+                    <input type="hidden" name="service_id" value="<?= (int)$s['id'] ?>">
+                    <label>Date <input type="date" name="requested_date" min="<?= date('Y-m-d') ?>" required></label>
+                    <label>Guests <input type="number" name="party" min="1" max="50" value="1" required></label>
+                    <button type="submit" class="rounded bg-emerald-800 text-white p-2">Send inquiry</button>
+                  </form>
+                </details>
+              <?php elseif (!$isPreviewOnly && !$currentUserId): ?>
+                <a class="inline-block mt-4 underline" href="<?= $loginUrl ?>">Sign in to ask the hotel</a>
               <?php endif; ?>
             </article>
           <?php endforeach; ?>
@@ -563,39 +628,44 @@ if (!$galleryImages) $galleryImages = [$heroImg];
             <p class="text-stone-500"><?= e($acc['address'] ?: 'Tanzania') ?></p>
           </div>
         </li>
-        <?php if (!empty($acc['owner_phone'])): ?>
+        <?php
+        $phone = preg_replace('/[^0-9+]/', '', $acc['owner_phone'] ?? '');
+        if (preg_match('/^0[0-9]{9}$/', $phone)) $phone = '+255' . substr($phone, 1);
+        $email = filter_var($acc['owner_email'] ?? '', FILTER_VALIDATE_EMAIL);
+        ?>
+        <?php if (preg_match('/^\+?[0-9]{7,15}$/', $phone)): ?>
         <li class="flex gap-3">
           <span class="material-symbols-outlined text-amber-600">call</span>
           <div>
             <p class="font-semibold">Reservations</p>
-            <p class="text-stone-500"><?= e($acc['owner_phone']) ?></p>
+            <a class="text-stone-500 underline" href="tel:<?= e($phone) ?>"><?= e($phone) ?></a>
           </div>
         </li>
         <?php endif; ?>
+        <?php if ($email): ?>
         <li class="flex gap-3">
           <span class="material-symbols-outlined text-amber-600">mail</span>
           <div>
             <p class="font-semibold">Email</p>
-            <p class="text-stone-500 break-all"><?= e($acc['owner_email']) ?></p>
+            <a class="text-stone-500 break-all underline" href="mailto:<?= e($email) ?>"><?= e($email) ?></a>
           </div>
         </li>
+        <?php endif; ?>
       </ul>
-      <a href="#" class="block text-center mt-6 border border-stone-300 hover:border-amber-500 text-stone-700 font-semibold py-3 rounded-lg transition">
-        Contact Host
-      </a>
       <!-- BOOKING WIDGET -->
       <div class="mt-6 bg-white border border-stone-100 rounded-lg p-4">
         <h4 class="font-extrabold mb-3">Check availability & price</h4>
         <form id="booking-widget" class="space-y-3">
           <input type="hidden" name="acc_id" value="<?= (int)$acc['id'] ?>">
+          <input type="hidden" name="source" value="<?= e($bookingSource) ?>">
           <?= csrf_field() ?>
           <div>
             <label class="block text-sm text-stone-600">Check-in</label>
-            <input type="date" name="check_in" class="w-full border rounded px-3 py-2" required>
+            <input type="date" name="check_in" value="<?= e(is_string($_GET['check_in'] ?? null) ? $_GET['check_in'] : '') ?>" class="w-full border rounded px-3 py-2" required>
           </div>
           <div>
             <label class="block text-sm text-stone-600">Check-out</label>
-            <input type="date" name="check_out" class="w-full border rounded px-3 py-2" required>
+            <input type="date" name="check_out" value="<?= e(is_string($_GET['check_out'] ?? null) ? $_GET['check_out'] : '') ?>" class="w-full border rounded px-3 py-2" required>
           </div>
           <div>
             <label class="block text-sm text-stone-600">Guests</label>
@@ -725,8 +795,18 @@ if (!$galleryImages) $galleryImages = [$heroImg];
   const btnBook = document.getElementById('btn-book');
   const result = document.getElementById('booking-result');
   let lastCalc = null;
+  let quoteVersion = 0;
+  form?.addEventListener('input', () => {
+    quoteVersion++;
+    lastCalc = null;
+    btnBook.disabled = true;
+    result.textContent = '';
+  });
 
   btnCheck?.addEventListener('click', async () => {
+    const requestVersion = ++quoteVersion;
+    lastCalc = null;
+    btnBook.disabled = true;
     result.textContent = 'Checking availability...';
     const fd = new FormData(form);
     const params = new URLSearchParams();
@@ -736,6 +816,7 @@ if (!$galleryImages) $galleryImages = [$heroImg];
         method: 'POST', body: params
       });
       const json = await resp.json();
+      if (requestVersion !== quoteVersion) return;
       if (!json.success) throw new Error(json.error || 'Unavailable');
       lastCalc = json;
       // build output
@@ -752,6 +833,7 @@ if (!$galleryImages) $galleryImages = [$heroImg];
       result.innerHTML = html;
       btnBook.disabled = false;
     } catch (err) {
+      if (requestVersion !== quoteVersion) return;
       result.textContent = 'Error: ' + (err.message || 'Could not calculate');
       btnBook.disabled = true;
     }
@@ -762,17 +844,9 @@ if (!$galleryImages) $galleryImages = [$heroImg];
     btnBook.disabled = true;
     result.textContent = 'Creating booking...';
 
-    // convert suggestion to items with prices (lines from calc)
-    const items = lastCalc.lines.map(l => ({ price: l.price, quantity: l.quantity || l.quantity, nights: l.nights }));
-    // but API expects room_id and rooms and price; suggestion map has keys that are room ids
-    const payloadItems = [];
-    // if suggestion is an object mapping room_id=>qty and lines correspond in order
-    let idx = 0;
-    for (const [roomId, qty] of Object.entries(lastCalc.suggestion)) {
-      const line = lastCalc.lines[idx] || { price: 0 };
-      payloadItems.push({ room_id: parseInt(roomId,10), rooms: qty, price: line.price || 0 });
-      idx++;
-    }
+    const payloadItems = Object.entries(lastCalc.suggestion).map(([roomId, rooms]) => ({
+      room_id: Number(roomId), rooms
+    }));
 
     const payload = {
       acc_id: form.querySelector('input[name="acc_id"]').value,
@@ -780,6 +854,7 @@ if (!$galleryImages) $galleryImages = [$heroImg];
       check_out: form.querySelector('input[name="check_out"]').value,
       guests: parseInt(form.querySelector('input[name="guests"]').value,10) || 1,
       items: payloadItems,
+      source: form.querySelector('input[name="source"]').value,
       csrf_token: form.querySelector('input[name="csrf_token"]').value
     };
 
@@ -790,10 +865,11 @@ if (!$galleryImages) $galleryImages = [$heroImg];
       const json = await resp.json();
       if (!json.success) throw new Error(json.error || 'Booking failed');
       result.innerHTML = '<div class="font-bold text-green-600">Booking Created — ID ' + json.booking_id + '</div>';
+      lastCalc = null;
       btnBook.disabled = true;
     } catch (err) {
       result.textContent = 'Error: ' + (err.message || 'Could not book');
-      btnBook.disabled = false;
+      btnBook.disabled = !lastCalc;
     }
   });
 })();

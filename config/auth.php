@@ -67,6 +67,40 @@ function worker_accommodation_ids(int $workerId): array {
     return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
 }
 
+
+/**
+ * Check a worker's property-scoped module permission.
+ * When no property is supplied, access is granted if at least one assigned property grants it.
+ */
+function worker_has_permission(int $workerId, string $permission, ?int $accommodationId = null): bool {
+    global $pdo;
+    $allowed = ['front_desk','guests','bookings','room_status','housekeeping','pos','expenses','reports','staff'];
+    if (!in_array($permission, $allowed, true)) return false;
+    $sql = "SELECT 1
+            FROM hotel_staff_assignments hsa
+            JOIN hotel_staff_roles hsr ON hsr.id = hsa.role_id
+            JOIN accommodation_workers aw ON aw.accommodation_id = hsa.accommodation_id AND aw.worker_id = hsa.worker_id
+            WHERE hsa.worker_id = ?
+              AND JSON_UNQUOTE(JSON_EXTRACT(hsr.permissions, ?)) = 'true'";
+    $params = [$workerId, '$.' . $permission];
+    if ($accommodationId !== null) {
+        $sql .= " AND hsa.accommodation_id = ?";
+        $params[] = $accommodationId;
+    }
+    $sql .= " LIMIT 1";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return (bool)$stmt->fetchColumn();
+}
+
+function require_worker_permission(string $permission): void {
+    $workerId = (int)($_SESSION['user_id'] ?? 0);
+    if (!worker_has_permission($workerId, $permission)) {
+        http_response_code(403);
+        exit('Your hotel role does not grant access to this module. Contact your hotel manager.');
+    }
+}
+
 function csrf_token(): string {
     if (empty($_SESSION['_csrf'])) {
         $_SESSION['_csrf'] = bin2hex(random_bytes(32));

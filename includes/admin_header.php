@@ -60,6 +60,10 @@ $cls = fn(string $p) => 'admin-nav-link flex items-center gap-3 px-4 py-2 ' . ($
                     <span class="material-symbols-outlined">group</span>
                     <span class="text-sm">User Verification</span>
                 </a>
+                <a href="<?= base_url('admin/hotel_subscriptions.php') ?>" class="<?= $cls('hotel-subscriptions') ?>">
+                    <span class="material-symbols-outlined">hotel</span>
+                    <span class="text-sm">Hotel Accounts & Trials</span>
+                </a>
             </div>
             <p class="admin-section-label text-xs font-bold text-slate-400 uppercase tracking-widest px-4 mt-6 mb-2">System</p>
             <div class="space-y-1">

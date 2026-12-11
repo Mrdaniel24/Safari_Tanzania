@@ -2,6 +2,9 @@
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/auth.php';
 checkRole('owner');
+$publicOrigin = rtrim(getenv('SAFARI_PUBLIC_ORIGIN') ?: '', '/');
+if (!preg_match('~^https?://[a-z0-9.:-]+$~i', $publicOrigin)) $publicOrigin = '';
+
 
 $ownerId = (int)$_SESSION['user_id'];
 
@@ -106,6 +109,14 @@ include __DIR__ . '/../includes/header.php';
                                        class="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 bg-purple-50 px-3 py-1.5 rounded-lg hover:bg-purple-100 transition">
                                         <span class="material-symbols-outlined" style="font-size:16px;">room_service</span>Services
                                     </a>
+                                    <?php if ($p['status'] === 'approved'): ?>
+                                        <label class="block text-xs mt-2">Direct booking link for your website
+                                            <input class="block w-full mt-1 rounded border p-2" readonly
+                                                value="<?= e(($publicOrigin ?: '') . base_url('public/accommodation_details.php?' . http_build_query([
+                                                    'id' => (int)$p['id'], 'source' => 'hotel_website',
+                                                ]))) ?>">
+                                        </label>
+                                    <?php endif; ?>
                                     <a href="<?= e(base_url('public/accommodation_details.php?id=' . (int)$p['id'])) ?>"
                                        target="_blank"
                                        class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-lg hover:bg-amber-100 transition">

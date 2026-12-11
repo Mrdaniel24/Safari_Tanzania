@@ -4,12 +4,13 @@
 // =====================================================================
 declare(strict_types=1);
 
-// --- Database credentials (edit for your XAMPP setup) ---
-const DB_HOST = '127.0.0.1';
-const DB_NAME = 'safari_tanzania';
-const DB_USER = 'root';
-const DB_PASS = '';
+define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+define('DB_NAME', getenv('DB_NAME') ?: 'safari_tanzania');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') === false ? '' : getenv('DB_PASS'));
 const DB_CHARSET = 'utf8mb4';
+define('DEMO_PAYMENTS', getenv('DEMO_PAYMENTS') === '1');
+date_default_timezone_set('Africa/Dar_es_Salaam');
 
 // --- Session bootstrap (single source of truth) ---
 if (session_status() === PHP_SESSION_NONE) {
@@ -28,7 +29,8 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // --- Error handling: log, never display in production ---
-ini_set('display_errors', '1'); // change to '0' on production
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 error_reporting(E_ALL);
 
 // --- PDO connection ---

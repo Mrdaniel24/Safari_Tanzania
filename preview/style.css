@@ -1,0 +1,62 @@
+:root{font-family:system-ui,sans-serif;color:#152d26;background:#faf9f5;line-height:1.55;scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0}
+.wrap,header{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:72px}
+header a{color:inherit;text-decoration:none}
+.brand{font-family:Georgia,serif;font-size:1.55rem;font-weight:700}
+.brand span{color:#80522c}
+.hero{background:linear-gradient(90deg,#102b22ef,#102b2277),url('../assets/images/hero-bg.png') center/cover,#14382b;color:white;padding:clamp(56px,10vw,126px) 0}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.08;margin:0}
+h1{font-size:clamp(2.6rem,7vw,5.1rem);max-width:760px;font-weight:500}
+.hero p{font-size:1.15rem;margin-bottom:2rem}
+#search{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:12px;align-items:end;background:#fff;color:#152d26;padding:14px;border-radius:12px;max-width:1060px}
+label{display:grid;gap:5px;font-weight:600;font-size:.9rem}
+select,input,button{font:inherit;border-radius:7px;min-height:46px}
+select,input{min-width:0;padding:8px 12px;background:white;border:1px solid #a8b5ae;color:inherit}
+button{border:0;background:#1c4737;color:white;padding:9px 17px;cursor:pointer}
+button:hover{background:#2c5c48}
+:focus-visible{outline:3px solid #a26325;outline-offset:3px}
+.listings{padding:55px 0 70px;scroll-margin-top:20px}
+h2{font-size:clamp(2rem,5vw,3rem);font-weight:500}
+.note,#count,.region{color:#4e6158}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+article{background:#fff;border:1px solid #dbe1d9;border-radius:12px;overflow:hidden}
+article img{width:100%;height:150px;object-fit:cover;display:block}
+.card{padding:20px}
+.card p{margin:0 0 10px}
+.card h3{font-size:1.45rem;margin-bottom:12px}
+dialog{border:0;border-radius:14px;width:min(560px,calc(100% - 32px));padding:27px;color:inherit}
+dialog::backdrop{background:#10291fc9}
+.close{float:right;background:#e8efe8;color:#193126;padding:0;width:44px;font-size:1.5rem}
+.close:hover{background:#d8e7dc}
+#property h2{margin-top:12px;font-size:2rem}
+footer{background:#152d26;color:white;padding:25px 0}
+.date-error{background:#fff;color:#7e241b;padding:8px 12px;border-radius:7px;max-width:max-content}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}#search{grid-template-columns:1fr 1fr}#search button{grid-column:1/-1}}
+@media(max-width:480px){.grid,#search{grid-template-columns:1fr}}
+:root{background:#f8f6ef;color:#192d27}
+header nav{display:flex;flex-wrap:wrap;gap:clamp(12px,3vw,35px);font-size:.94rem}
+header a:hover{text-decoration:underline}
+.book-link{background:#213c31;color:#fff;padding:10px 16px;border-radius:4px}
+.hero{padding:clamp(65px,10vw,140px) 0 46px;background-image:linear-gradient(90deg,#0c231cde,#0c231c39),url('../assets/images/hero-bg.png')}
+.hero h1{max-width:650px;font-size:clamp(3rem,8vw,6rem);letter-spacing:-.045em}
+#search{margin-top:clamp(34px,8vw,100px);border-radius:6px}
+.card{padding:23px}
+.experiences{padding:65px 0;background:#e9eee7}
+.service-grid,.gallery{margin-top:25px}
+.service-grid details{background:#fff;border:1px solid #dbe1d9;padding:20px;border-radius:6px}
+summary{cursor:pointer;font-size:1.14rem;font-family:Georgia,serif}
+.gallery{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.gallery img{display:block;width:100%;height:clamp(150px,27vw,320px);object-fit:cover;border-radius:6px}
+.booking-form{display:grid;gap:10px;margin:20px 0}
+.dashboard{padding:50px 0}
+.dashboard .grid{margin:24px 0}
+.metric,.panel{background:white;border:1px solid #dbe1d9;border-radius:8px;padding:20px}
+.metric strong{display:block;font-size:1.7rem}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px;border-bottom:1px solid #dbe1d9;white-space:nowrap}
+td button{min-height:38px;margin-right:6px}
+@media(max-width:650px){header{padding-block:12px;flex-wrap:wrap}header nav{order:3;width:100%;padding-top:6px}.gallery{grid-template-columns:1fr}}
+.booking-form[hidden]{display:none}

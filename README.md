@@ -1,76 +1,42 @@
-# SAFARI TANZANIA — Tourism Booking System
+# SAFARI TANZANIA — Tourism Booking Platform
 
-PHP 8 + MySQL implementation of the SAFARI TANZANIA booking platform.
-Designed to run on **XAMPP** (Apache + MySQL).
+PHP 8 + MySQL/MariaDB accommodation marketplace and booking system.
 
-## What's included (v1 — Core booking flow)
+## Current implementation
 
-- ✅ Phase 1 — PHP folder structure + reusable header/footer
-- ✅ Phase 2 — Registration & login with `password_hash()` / `password_verify()`,
-  `session_regenerate_id()`, role-based redirect
-- ✅ Phase 3 — `checkRole()` middleware in `config/auth.php`
-- ✅ Phase 6 — Booking with **overlap-detection availability check** (also respects `total_rooms`)
-- ✅ Phase 7 — **Mock payment recorder** (insert into `payments`, flips booking to `paid`)
-- ✅ Phase 8 — Traveler dashboard, my bookings, cancel flow
-- ✅ Public homepage, listing, search, accommodation details
-- ⏳ Phases 4, 5, 9, 10 — Owner CRUD pages and admin panel are **scaffolded** (dashboards land);
-  full management UI to be added in the next iteration.
+- Public homepage, accommodation search/listing, details and room selection.
+- Traveler registration, login, dashboard, booking history, cancellation and receipts.
+- Owner portal for property, rooms, bookings, services, images and verification.
+- Hotel tenant accounts with combined PMS + marketplace access and a 15-day owner trial.
+- Hotel front desk workflows for verified-payment check-in, check-out and no-show tracking.
+- Housekeeping task board for owners and assigned staff.
+- Chief Admin hotel account and trial monitoring page.
+- Admin portal for users, properties, approvals, bookings, reports, settings and logs.
+- Worker portal for assigned operational tasks.
+- Date-based room inventory and room-rate calendar.
+- Booking requests re-check inventory inside a database transaction.
+- Payment UI is **not a live payment gateway**. Do not treat a demo payment as money received.
 
-## Setup
+## Local setup (XAMPP)
 
-1. Copy this folder into `xampp/htdocs/`. The path can be `htdocs/SAFARI TANZANIA/`.
-2. Start **Apache** and **MySQL** in the XAMPP control panel.
-3. Open phpMyAdmin → **Import** → choose `sql/schema.sql` → Go.
-   (Or run `mysql -u root < sql/schema.sql`.)
-4. If your MySQL password isn't blank, update `config/db.php` (`DB_USER`, `DB_PASS`).
-5. Visit `http://localhost/SAFARI%20TANZANIA/` in your browser.
+1. Copy the project into `xampp/htdocs/`.
+2. Start Apache and MySQL/MariaDB.
+3. Create an empty database named `safari_tanzania`.
+4. Import `database/schema.sql` using phpMyAdmin.
+5. Configure database credentials in environment variables or `config/db.php`.
+6. Open `http://localhost/SAFARI_TANZANIA/public/index.php` (adjust the folder name if needed).
 
-## Creating accounts
+## Staging with Docker
 
-The seed file inserts demo *user rows* but their password hashes are placeholders
-that won't verify. The cleanest path is:
+See [staging/README.md](staging/README.md). Staging uses a separate database, binds the web service to localhost, and disables demo payments. Never import real guest or payment data into a public preview.
 
-1. Go to `/auth/register.php` and create a new traveler account.
-2. To promote that account:
-   ```sql
-   UPDATE users SET role='owner' WHERE email='you@example.com';
-   -- or
-   UPDATE users SET role='admin' WHERE email='you@example.com';
-   ```
+## Important deployment notes
 
-## Security highlights
-
-- **PDO prepared statements** everywhere — no string concatenation in SQL
-- **`password_hash()` / `password_verify()`** for credentials
-- **Session hardening** — `httponly`, `samesite=Lax`, `session_regenerate_id(true)` on login
-- **CSRF tokens** on every POST form
-- **Output escaping** via `e()` (htmlspecialchars wrapper)
-- **Ownership checks** on cancellations and payments
-- **Overlap-safe booking** SQL respects `total_rooms` so multi-unit rooms work correctly
-
-## Folder map
-
-```
-/SAFARI TANZANIA
-├── index.php                  ← entry, redirects to public/
-├── .htaccess
-├── /config         db.php · auth.php
-├── /includes       header.php · footer.php
-├── /auth           register.php · login.php · logout.php
-├── /public         index.php · accommodation_listing.php · accommodation_details.php
-├── /traveler      dashboard.php · book_room.php · payment.php · my_bookings.php
-├── /owner          dashboard.php (full CRUD next iteration)
-├── /admin          dashboard.php (full panel next iteration)
-├── /assets/css     style.css
-└── /sql            schema.sql
-```
-
-## Next iteration
-
-Owner property/room CRUD (`add_property.php`, `edit_property.php`, `manage_rooms.php`,
-`manage_bookings.php`) and admin panel (`users.php`, `accommodations.php`, `bookings.php`,
-`reports.php`) — all the structure and middleware are in place.
-
+- Use HTTPS and production secrets from environment variables.
+- Keep `.env`, database exports, uploaded identity documents and payment credentials out of Git.
+- Back up the database and uploaded media before any migration.
+- A successful booking is not a successful payment. Live payments require a provider integration and verified server-to-server payment callbacks.
+- Do not point production traffic at the rebuild branch until the full staging checklist passes.
 
 SAFARI TANZANIA Software Requirements Specification (SRS).
 1. Introduction 
@@ -97,3 +63,40 @@ SAFARI TANZANIA Software Requirements Specification (SRS).
 5.4 External Services Google Maps API
  6. Data Requirements Main entities include: Users Accommodations Rooms Bookings Payments Admin Relationships: One user can have many bookings One accommodation can have many rooms One room can have many bookings 
 7. Conclusion This SRS defines the full structural and functional requirements of SAFARI TANZANIA. The system is designed to improve accommodation booking efficiency, increase digital visibility for small hospitality businesses, and simplify travel planning. Once approved, this document will guide database design, system development, testing, and deployment
+## Hotel PMS migrations
+
+For an existing database, back it up and apply migrations in order:
+
+1. `sql/migrations/20261211_hotel_pms_trial_and_accounts.sql`
+2. `sql/migrations/20261211_hotel_frontdesk_housekeeping.sql`
+
+Fresh installations can import `database/schema.sql`, which includes these tables and fields. Do not apply the ALTER migrations again after importing the complete fresh-install schema. The trial is 15 days; subscription prices and automatic expiry enforcement are not enabled yet.
+
+## Hotel PMS operations expansion
+
+After the 20261211 tenant/trial and front-desk migrations, apply:
+3. `sql/migrations/20261212_hotel_pms_full_operations.sql`
+4. `sql/migrations/20261212_add_cash_payment_method.sql`
+
+This migration adds:
+- Individual physical room numbers and operational room status.
+- Hotel guest profiles and guest-linked reservations.
+- Walk-in booking channel and assigned physical room fields.
+- Restaurant / bar / room-service POS products, orders and line items.
+- Property expense ledger.
+- Property-specific staff roles, permission JSON and staff-role assignments.
+
+Owner portal pages added:
+- `owner/room_units.php` — generate room numbers and update room status.
+- `owner/room_allocation.php` — allocate physical rooms to confirmed reservations with date-overlap checks.
+- `owner/guests.php` — register guest profiles, create walk-in reservations and record reception payments.
+- `owner/pos.php` — menu items, restaurant sales, room service and room-charge settlement.
+- `owner/expenses.php` — operational expense ledger.
+- `owner/financial_reports.php` — daily, weekly and monthly paid-revenue / expense summaries.
+- `owner/staff_roles.php` — create roles and assign module permissions to property staff.
+
+Worker permissions are property-scoped. Staff need a role assignment granting the relevant permission to use worker bookings, payments/reports or housekeeping tasks.
+
+Important accounting boundary: the current finance report is a management cash/paid-revenue summary. It is not statutory accounting and does not yet include payroll, tax, depreciation, supplier payables, commission settlement, refunds or accrual accounting. Room-charge POS orders remain open until explicitly settled at reception. Do not treat them as paid revenue before settlement.
+
+Before production, run all SQL migrations against a staging copy, PHP lint on all changed PHP files, and end-to-end tests for overlapping reservations, guest check-in/out, room status, stock decrement, room-charge settlement and staff permission boundaries.

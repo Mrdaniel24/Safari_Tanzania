@@ -7,6 +7,10 @@ PHP 8 + MySQL/MariaDB accommodation marketplace and booking system.
 - Public homepage, accommodation search/listing, details and room selection.
 - Traveler registration, login, dashboard, booking history, cancellation and receipts.
 - Owner portal for property, rooms, bookings, services, images and verification.
+- Hotel tenant accounts with combined PMS + marketplace access and a 15-day owner trial.
+- Hotel front desk workflows for verified-payment check-in, check-out and no-show tracking.
+- Housekeeping task board for owners and assigned staff.
+- Chief Admin hotel account and trial monitoring page.
 - Admin portal for users, properties, approvals, bookings, reports, settings and logs.
 - Worker portal for assigned operational tasks.
 - Date-based room inventory and room-rate calendar.
@@ -59,3 +63,11 @@ SAFARI TANZANIA Software Requirements Specification (SRS).
 5.4 External Services Google Maps API
  6. Data Requirements Main entities include: Users Accommodations Rooms Bookings Payments Admin Relationships: One user can have many bookings One accommodation can have many rooms One room can have many bookings 
 7. Conclusion This SRS defines the full structural and functional requirements of SAFARI TANZANIA. The system is designed to improve accommodation booking efficiency, increase digital visibility for small hospitality businesses, and simplify travel planning. Once approved, this document will guide database design, system development, testing, and deployment
+## Hotel PMS migrations
+
+For an existing database, back it up and apply migrations in order:
+
+1. `sql/migrations/20261211_hotel_pms_trial_and_accounts.sql`
+2. `sql/migrations/20261211_hotel_frontdesk_housekeeping.sql`
+
+Fresh installations can import `database/schema.sql`, which includes these tables and fields. Do not apply the ALTER migrations again after importing the complete fresh-install schema. The trial is 15 days; subscription prices and automatic expiry enforcement are not enabled yet.

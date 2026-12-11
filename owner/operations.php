@@ -125,11 +125,13 @@ $properties=$propertiesStmt->fetchAll();
 
 $bookingsStmt=$pdo->prepare("
  SELECT b.id,b.check_in,b.check_out,b.guests,b.total_price,b.payment_status,b.stay_status,
-        u.full_name AS guest_name,u.phone AS guest_phone,
-        r.room_type,a.name AS property_name
+        COALESCE(u.full_name,g.full_name,'Guest') AS guest_name,COALESCE(u.phone,g.phone) AS guest_phone,
+        r.room_type,a.name AS property_name,hu.room_number
  FROM bookings b JOIN rooms r ON r.id=b.room_id
  JOIN accommodations a ON a.id=r.accommodation_id
- JOIN users u ON u.id=b.traveler_id
+ LEFT JOIN users u ON u.id=b.traveler_id
+ LEFT JOIN hotel_guests g ON g.id=b.guest_profile_id
+ LEFT JOIN hotel_room_units hu ON hu.id=b.assigned_unit_id
  WHERE a.owner_id=? AND b.booking_status='confirmed'
    AND b.check_out >= DATE_SUB(CURDATE(),INTERVAL 1 DAY)
  ORDER BY b.check_in ASC,b.created_at DESC LIMIT 150
@@ -179,7 +181,7 @@ include __DIR__ . '/../includes/header.php';
    <tbody class="divide-y divide-slate-100">
    <?php foreach($stays as $s): ?>
     <tr><td class="p-4"><div class="font-semibold"><?= e($s['guest_name']) ?></div><div class="text-xs text-slate-500"><?= e($s['guest_phone']??'') ?></div></td>
-    <td class="p-4"><div><?= e($s['property_name']) ?></div><div class="text-xs text-slate-500"><?= e($s['room_type']) ?></div></td>
+    <td class="p-4"><div><?= e($s['property_name']) ?></div><div class="text-xs text-slate-500"><?= e($s['room_type']) ?><?= !empty($s['room_number']) ? ' · Room '.e($s['room_number']) : '' ?></div></td>
     <td class="p-4"><?= e($s['check_in']) ?> → <?= e($s['check_out']) ?><div class="text-xs text-slate-500"><?= (int)$s['guests'] ?> guest(s)</div></td>
     <td class="p-4"><span class="rounded-full px-2 py-1 text-xs font-semibold <?= $s['payment_status']==='paid'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800' ?>"><?= e($s['payment_status']) ?></span></td>
     <td class="p-4"><?= e(str_replace('_',' ',$s['stay_status'])) ?></td>

@@ -73,3 +73,26 @@ Fresh-install schema includes the same tables in `database/schema.sql`:
 Migration: `sql/migrations/20261211_hotel_frontdesk_housekeeping.sql`.
 
 This is an initial operational slice, not a full front-office suite. Walk-in bookings, room allocation to individual physical room numbers, guest folios, deposits, night audit, maintenance inventory, restaurant POS and accounting remain future work.
+
+
+## Additional operational modules implemented
+
+- Physical inventory: `hotel_room_units` tracks individual room numbers, floor labels and statuses (`available`, `occupied`, `dirty`, `cleaning`, `maintenance`). `owner/room_units.php` generates numbered units without overwriting existing unit numbers.
+- Room allocation: `owner/room_allocation.php` assigns an individual physical unit to a confirmed booking and checks date overlap.
+- Guest profiles: `hotel_guests` stores property-scoped guest contact and identity details. `owner/guests.php` registers guests and creates walk-in bookings with a guest profile, booking channel and optional physical room assignment.
+- Reception payments: walk-in reservations begin as pending. The owner records payment through the existing payment ledger before check-in is permitted.
+- POS and room service: `hotel_pos_items`, `hotel_pos_orders` and `hotel_pos_order_items` store menu products, sales and order lines. Stock is decremented when tracked products are sold. Room charges stay open until explicitly settled.
+- Expenses: `hotel_expenses` provides a dated operational expense ledger.
+- Finance reports: `owner/financial_reports.php` summarizes paid booking revenue, paid POS orders and recorded expenses by daily, weekly or monthly period. It is a management summary, not statutory double-entry accounting.
+- Staff permissions: `hotel_staff_roles` stores property-specific module permission JSON and `hotel_staff_assignments` assigns a role to each employee for a property. Worker booking, payments/reports and housekeeping endpoints now check their respective permissions.
+
+Migration: `sql/migrations/20261212_hotel_pms_full_operations.sql`.
+
+## Operational caveats
+
+- Existing room categories do not automatically become physical units. Owners must generate room numbers from the room inventory page.
+- Existing marketplace bookings can be assigned a physical room from Room Allocation. Walk-in reservations select a physical unit at creation.
+- The current room status can be updated manually and is automatically changed to occupied on check-in and dirty on check-out when a physical unit is linked. Cleaning task completion is not yet automatically linked to a specific physical unit.
+- Room-service charges are not paid revenue until settled. Tax calculation, kitchen ticket printing, split bills, refunds and void approval are not included yet.
+- Expenses and financial summaries are property-scoped. Payroll, supplier accounts/payables, tax reporting, commission settlement, bank reconciliation, depreciation and double-entry ledger are not included.
+- Role permission checks are applied to worker bookings, payments/reports and housekeeping task pages. The owner portal remains owner-only; not every possible module has a separate staff-facing screen yet.

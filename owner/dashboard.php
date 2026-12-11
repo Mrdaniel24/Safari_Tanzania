@@ -255,6 +255,10 @@ include __DIR__ . '/../includes/header.php';
                     <div class="icon"><span class="material-symbols-outlined">event_note</span></div>
                     <div><h4>Review bookings</h4><p>Track reservations and payment status.</p></div>
                 </a>
+                <a href="<?= e(base_url('owner/subscription.php')) ?>" class="owner-action-card">
+                    <div class="icon"><span class="material-symbols-outlined">workspace_premium</span></div>
+                    <div><h4>Subscription & access</h4><p>View your 15-day PMS trial and marketplace access.</p></div>
+                </a>
             </aside>
         </section>
     </div>

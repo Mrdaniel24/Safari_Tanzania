@@ -33,7 +33,7 @@ $allowed = ['all', 'confirmed', 'completed', 'cancelled'];
 if (!in_array($filter, $allowed, true)) $filter = 'all';
 
 $sql = "
-    SELECT b.*, u.full_name AS traveler_name, u.email AS traveler_email,
+    SELECT b.*, COALESCE(u.full_name,g.full_name,'Walk-in guest') AS traveler_name, COALESCE(u.email,g.email) AS traveler_email,
            r.room_type, a.name AS acc_name, a.location,
            (SELECT JSON_UNQUOTE(JSON_EXTRACT(l.meta, '$.source'))
             FROM activity_logs l
@@ -43,7 +43,8 @@ $sql = "
     FROM bookings b
     JOIN rooms r ON r.id = b.room_id
     JOIN accommodations a ON a.id = r.accommodation_id
-    JOIN users u ON u.id = b.traveler_id
+    LEFT JOIN users u ON u.id = b.traveler_id
+    LEFT JOIN hotel_guests g ON g.id = b.guest_profile_id
     WHERE a.owner_id = ?
 ";
 $params = [$ownerId];

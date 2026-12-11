@@ -13,6 +13,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  $stmt=$pdo->prepare("
   UPDATE housekeeping_tasks ht
   JOIN accommodation_workers aw ON aw.accommodation_id=ht.accommodation_id AND aw.worker_id=?
+  JOIN hotel_staff_assignments hsa ON hsa.accommodation_id=ht.accommodation_id AND hsa.worker_id=aw.worker_id
+  JOIN hotel_staff_roles hsr ON hsr.id=hsa.role_id AND JSON_UNQUOTE(JSON_EXTRACT(hsr.permissions,'$.housekeeping'))='true'
   SET ht.task_status=?,ht.completed_at=IF(?='completed',NOW(),NULL)
   WHERE ht.id=? AND ht.assigned_worker_id=? AND ht.task_status<>'cancelled'
  ");
@@ -25,6 +27,8 @@ $stmt=$pdo->prepare("
  FROM housekeeping_tasks ht
  JOIN accommodations a ON a.id=ht.accommodation_id
  JOIN accommodation_workers aw ON aw.accommodation_id=a.id AND aw.worker_id=?
+ JOIN hotel_staff_assignments hsa ON hsa.accommodation_id=a.id AND hsa.worker_id=aw.worker_id
+ JOIN hotel_staff_roles hsr ON hsr.id=hsa.role_id AND JSON_UNQUOTE(JSON_EXTRACT(hsr.permissions,'$.housekeeping'))='true'
  LEFT JOIN rooms r ON r.id=ht.room_id
  WHERE ht.assigned_worker_id=? AND ht.task_status<>'cancelled'
  ORDER BY FIELD(ht.task_status,'in_progress','pending','completed'),ht.due_at ASC,ht.created_at DESC

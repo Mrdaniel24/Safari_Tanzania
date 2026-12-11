@@ -79,11 +79,12 @@ $stmt->execute([$ownerId]);
 $pendingPayments = (int)$stmt->fetchColumn();
 
 $stmt = $pdo->prepare("
-    SELECT b.*, u.full_name AS traveler_name, r.room_type, a.name AS acc_name
+    SELECT b.*, COALESCE(u.full_name,g.full_name,'Walk-in guest') AS traveler_name, r.room_type, a.name AS acc_name
     FROM bookings b
     JOIN rooms r ON r.id = b.room_id
     JOIN accommodations a ON a.id = r.accommodation_id
-    JOIN users u ON u.id = b.traveler_id
+    LEFT JOIN users u ON u.id = b.traveler_id
+        LEFT JOIN hotel_guests g ON g.id = b.guest_profile_id
     WHERE a.owner_id = ?
     ORDER BY b.created_at DESC
     LIMIT 5

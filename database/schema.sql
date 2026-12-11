@@ -458,3 +458,37 @@ CREATE TABLE `hotel_subscription_events` (
   CONSTRAINT `fk_hotel_subscription_event_account` FOREIGN KEY (`hotel_account_id`) REFERENCES `hotel_accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_hotel_subscription_event_subscription` FOREIGN KEY (`subscription_id`) REFERENCES `hotel_subscriptions` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- Hotel PMS front desk and housekeeping operations (also available as a migration).
+ALTER TABLE `bookings`
+  ADD COLUMN `stay_status` enum('not_arrived','checked_in','checked_out','no_show') NOT NULL DEFAULT 'not_arrived',
+  ADD COLUMN `actual_check_in_at` datetime DEFAULT NULL,
+  ADD COLUMN `actual_check_out_at` datetime DEFAULT NULL,
+  ADD COLUMN `checked_in_by` int(11) DEFAULT NULL,
+  ADD COLUMN `checked_out_by` int(11) DEFAULT NULL,
+  ADD KEY `idx_booking_stay_status` (`stay_status`);
+
+CREATE TABLE `housekeeping_tasks` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `accommodation_id` int(11) NOT NULL,
+  `room_id` int(11) DEFAULT NULL,
+  `booking_id` int(11) DEFAULT NULL,
+  `assigned_worker_id` int(11) DEFAULT NULL,
+  `task_type` enum('cleaning','inspection','maintenance','linen_change','other') NOT NULL DEFAULT 'cleaning',
+  `priority` enum('low','normal','high','urgent') NOT NULL DEFAULT 'normal',
+  `task_status` enum('pending','in_progress','completed','cancelled') NOT NULL DEFAULT 'pending',
+  `description` text DEFAULT NULL,
+  `due_at` datetime DEFAULT NULL,
+  `completed_at` datetime DEFAULT NULL,
+  `created_by` int(11) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_housekeeping_property_status` (`accommodation_id`,`task_status`),
+  KEY `idx_housekeeping_worker_status` (`assigned_worker_id`,`task_status`),
+  KEY `idx_housekeeping_room` (`room_id`),
+  CONSTRAINT `fk_housekeeping_property` FOREIGN KEY (`accommodation_id`) REFERENCES `accommodations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_housekeeping_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_housekeeping_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

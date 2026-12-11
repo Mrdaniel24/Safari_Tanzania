@@ -68,8 +68,20 @@ function createBooking(int $travelerId, int $accommodationId, string $checkIn, s
             if ($roomsQty > $inv['total'] - $inv['booked']) {
                 throw new DomainException('A selected room type is no longer available for these dates.');
             }
-            $items[] = ['room_id' => $roomId, 'rooms' => $roomsQty, 'price' => $inv['price']];
-            $total += $inv['price'] * $roomsQty * $nights;
+            $nightlyRates = [];
+            $rateStmt = $pdo->prepare('SELECT price FROM room_rate_calendar WHERE room_id = ? AND rate_date = ? LIMIT 1');
+            foreach (new DatePeriod($d1, new DateInterval('P1D'), $d2) as $night) {
+                $nightDate = $night->format('Y-m-d');
+                $rateStmt->execute([$roomId, $nightDate]);
+                $nightlyRates[] = $rateStmt->fetchColumn();
+            }
+            $roomSubtotal = 0.0;
+            foreach ($nightlyRates as $nightRate) {
+                $roomSubtotal += ($nightRate !== false ? (float)$nightRate : $inv['price']) * $roomsQty;
+            }
+            $averageNightly = $nights > 0 ? $roomSubtotal / ($nights * $roomsQty) : $inv['price'];
+            $items[] = ['room_id' => $roomId, 'rooms' => $roomsQty, 'price' => $averageNightly, 'subtotal' => $roomSubtotal];
+            $total += $roomSubtotal;
             $capacity += $inv['capacity'] * $roomsQty;
         }
         if ($guests > $capacity) throw new InvalidArgumentException('Selected rooms do not have enough space for all guests.');
@@ -105,7 +117,7 @@ function createBooking(int $travelerId, int $accommodationId, string $checkIn, s
             $roomId = (int)$it['room_id'];
             $roomsQty = (int)$it['rooms'];
             $price = (float)$it['price'];
-            $subtotal = $price * $roomsQty * $nights;
+            $subtotal = (float)$it['subtotal'];
 
             $biStmt->execute([
                 ':booking_id' => $bookingId,

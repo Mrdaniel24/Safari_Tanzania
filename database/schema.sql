@@ -408,3 +408,53 @@ ALTER TABLE `service_images`
 
 ALTER TABLE `users`
   ADD CONSTRAINT `fk_user_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+
+-- Hotel tenant accounts and 15-day PMS trial (also available as a migration).
+CREATE TABLE `hotel_accounts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `owner_user_id` int(11) NOT NULL,
+  `account_code` varchar(32) NOT NULL,
+  `access_model` enum('marketplace_and_pms') NOT NULL DEFAULT 'marketplace_and_pms',
+  `marketplace_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `pms_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `account_status` enum('trial','active','past_due','suspended','closed') NOT NULL DEFAULT 'trial',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`), UNIQUE KEY `uq_hotel_account_owner` (`owner_user_id`),
+  UNIQUE KEY `uq_hotel_account_code` (`account_code`), KEY `idx_hotel_account_status` (`account_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `hotel_subscriptions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `hotel_account_id` bigint(20) unsigned NOT NULL,
+  `plan_code` varchar(40) NOT NULL DEFAULT 'pms_standard',
+  `plan_name` varchar(100) NOT NULL DEFAULT 'Hotel PMS Standard',
+  `billing_cycle` enum('monthly','annual') NOT NULL DEFAULT 'monthly',
+  `currency` char(3) NOT NULL DEFAULT 'TZS',
+  `subscription_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `trial_started_at` datetime NOT NULL,
+  `trial_ends_at` datetime NOT NULL,
+  `current_period_start` datetime DEFAULT NULL,
+  `current_period_end` datetime DEFAULT NULL,
+  `next_billing_at` datetime DEFAULT NULL,
+  `subscription_status` enum('trialing','active','past_due','cancelled','expired') NOT NULL DEFAULT 'trialing',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`), UNIQUE KEY `uq_hotel_subscription_account` (`hotel_account_id`),
+  KEY `idx_subscription_status_due` (`subscription_status`,`next_billing_at`),
+  CONSTRAINT `fk_hotel_subscription_account` FOREIGN KEY (`hotel_account_id`) REFERENCES `hotel_accounts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `hotel_subscription_events` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `hotel_account_id` bigint(20) unsigned NOT NULL,
+  `subscription_id` bigint(20) unsigned DEFAULT NULL,
+  `event_type` varchar(60) NOT NULL,
+  `actor_user_id` int(11) DEFAULT NULL,
+  `details` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`details`)),
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`), KEY `idx_hotel_subscription_event` (`hotel_account_id`,`created_at`),
+  CONSTRAINT `fk_hotel_subscription_event_account` FOREIGN KEY (`hotel_account_id`) REFERENCES `hotel_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_hotel_subscription_event_subscription` FOREIGN KEY (`subscription_id`) REFERENCES `hotel_subscriptions` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

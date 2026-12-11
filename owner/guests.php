@@ -28,10 +28,16 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $nights=(new DateTime($checkin))->diff(new DateTime($checkout))->days;$total=$nights*(float)$room['price'];
   $pdo->beginTransaction();
   try{
+   $inventoryCheck=$pdo->prepare("SELECT r.total_rooms,COALESCE(MAX(ri.booked_rooms),0) booked FROM rooms r LEFT JOIN room_inventory ri ON ri.room_id=r.id AND ri.inventory_date>=? AND ri.inventory_date<? WHERE r.id=? GROUP BY r.id FOR UPDATE");
+   $inventoryCheck->execute([$checkin,$checkout,$roomId]);$inventory=$inventoryCheck->fetch();
+   if(!$inventory || (int)$inventory['booked'] >= (int)$inventory['total_rooms']) throw new DomainException('No remaining inventory for this room category on the selected dates.');
    $ins=$pdo->prepare("INSERT INTO bookings(traveler_id,accommodation_id,room_id,guest_profile_id,assigned_unit_id,check_in,check_out,nights,guests,total_price,booking_status,payment_status,booking_channel) VALUES(NULL,?,?,?,?,?,?,?,?,?,'confirmed','pending','walk_in')");
    $ins->execute([$pid,$roomId,$guestId,$unitId,$checkin,$checkout,$nights,$guests,$total]);
    $bid=(int)$pdo->lastInsertId();
    $pdo->prepare('INSERT INTO booking_items(booking_id,room_id,rooms_booked,price_per_room,subtotal) VALUES(?,?,1,?,?)')->execute([$bid,$roomId,$room['price'],$total]);
+   $invStmt=$pdo->prepare("INSERT INTO room_inventory(room_id,inventory_date,booked_rooms) VALUES(?,?,1) ON DUPLICATE KEY UPDATE booked_rooms=booked_rooms+1");
+   $period=new DatePeriod(new DateTime($checkin),new DateInterval('P1D'),new DateTime($checkout));
+   foreach($period as $night)$invStmt->execute([$roomId,$night->format('Y-m-d')]);
    $pdo->commit();flash_set('success','Walk-in reservation created. Record payment below before guest check-in.');redirect('owner/guests.php?property_id='.$pid.'&booking_id='.$bid);
   }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
  }

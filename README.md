@@ -76,6 +76,7 @@ Fresh installations can import `database/schema.sql`, which includes these table
 
 After the 20261211 tenant/trial and front-desk migrations, apply:
 3. `sql/migrations/20261212_hotel_pms_full_operations.sql`
+4. `sql/migrations/20261212_add_cash_payment_method.sql`
 
 This migration adds:
 - Individual physical room numbers and operational room status.

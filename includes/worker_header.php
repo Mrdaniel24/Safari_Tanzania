@@ -109,6 +109,9 @@ $cls = fn(string $p) => $ap === $p ? 'owner-nav-link is-active' : 'owner-nav-lin
             <a href="<?= e(base_url('worker/bookings.php')) ?>" class="<?= $cls('bookings') ?>">
                 <span class="material-symbols-outlined">calendar_month</span><span>Bookings</span>
             </a>
+            <a href="<?= e(base_url('worker/tasks.php')) ?>" class="<?= $cls('tasks') ?>">
+                <span class="material-symbols-outlined">cleaning_services</span><span>My Tasks</span>
+            </a>
             <a href="<?= e(base_url('worker/payments.php')) ?>" class="<?= $cls('payments') ?>">
                 <span class="material-symbols-outlined">payments</span><span>Payments</span>
             </a>

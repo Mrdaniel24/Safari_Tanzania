@@ -2,8 +2,8 @@
 require_once __DIR__.'/../config/db.php';require_once __DIR__.'/../config/auth.php';checkRole('owner');$owner=(int)$_SESSION['user_id'];
 if($_SERVER['REQUEST_METHOD']==='POST'){csrf_verify($_POST['_csrf']??null);$bid=(int)($_POST['booking_id']??0);$unit=(int)($_POST['unit_id']??0);
  $q=$pdo->prepare("SELECT b.id,b.room_id,b.check_in,b.check_out,b.assigned_unit_id FROM bookings b JOIN accommodations a ON a.id=b.accommodation_id WHERE b.id=? AND a.owner_id=? AND b.booking_status='confirmed'");$q->execute([$bid,$owner]);$b=$q->fetch();
- $u=$pdo->prepare("SELECT hu.id FROM hotel_room_units hu JOIN rooms r ON r.id=hu.room_id JOIN accommodations a ON a.id=r.accommodation_id WHERE hu.id=? AND r.id=? AND a.owner_id=?");$u->execute([$unit,$b['room_id']??0,$owner]);
- if(!$b||!$u->fetchColumn()){flash_set('error','Booking and room unit must belong to your property and the same room category.');redirect('owner/room_allocation.php');}
+ $u=$pdo->prepare("SELECT hu.id,hu.unit_status FROM hotel_room_units hu JOIN rooms r ON r.id=hu.room_id JOIN accommodations a ON a.id=r.accommodation_id WHERE hu.id=? AND r.id=? AND a.owner_id=?");$u->execute([$unit,$b['room_id']??0,$owner]);$unitRow=$u->fetch();
+ if(!$b||!$unitRow||(!in_array($unitRow['unit_status'],['available'],true)&& (int)$b['assigned_unit_id']!==$unit)){flash_set('error','Booking and room unit must belong to your property and the same room category.');redirect('owner/room_allocation.php');}
  $over=$pdo->prepare("SELECT COUNT(*) FROM bookings WHERE assigned_unit_id=? AND id<>? AND booking_status='confirmed' AND check_in < ? AND check_out > ?");$over->execute([$unit,$bid,$b['check_out'],$b['check_in']]);
  if((int)$over->fetchColumn()>0){flash_set('error','The selected physical room is already allocated for overlapping dates.');redirect('owner/room_allocation.php');}
  $pdo->prepare('UPDATE bookings SET assigned_unit_id=? WHERE id=?')->execute([$unit,$bid]);flash_set('success','Physical room allocated to reservation.');redirect('owner/room_allocation.php');

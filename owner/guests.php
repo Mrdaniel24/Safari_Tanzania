@@ -39,7 +39,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $period=new DatePeriod(new DateTime($checkin),new DateInterval('P1D'),new DateTime($checkout));
    foreach($period as $night)$invStmt->execute([$roomId,$night->format('Y-m-d')]);
    $pdo->commit();flash_set('success','Walk-in reservation created. Record payment below before guest check-in.');redirect('owner/guests.php?property_id='.$pid.'&booking_id='.$bid);
-  }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+  }catch(DomainException $e){if($pdo->inTransaction())$pdo->rollBack();flash_set('error',$e->getMessage());redirect('owner/guests.php?property_id='.$pid);}
+  catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
  }
  if($action==='record_payment'){
   $bid=(int)($_POST['booking_id']??0);$method=$_POST['payment_method']??'cash';$ref=trim($_POST['reference']??'');

@@ -58,3 +58,18 @@ Fresh-install schema includes the same tables in `database/schema.sql`:
 - Marketplace commission posting and split settlement.
 - External PMS API connectors and two-way inventory sync.
 - Full PMS operational modules (front desk, housekeeping, restaurant/POS, expenses and accounting).
+
+
+## Front desk and housekeeping slice added
+
+- `bookings.stay_status`: records `not_arrived`, `checked_in`, `checked_out` or `no_show` independently from the reservation and payment statuses.
+- Actual check-in/out timestamps and actor IDs are stored for audit.
+- `housekeeping_tasks` stores property, optional room/booking, assigned worker, task type, priority, due date and status.
+- Hotel owner page `owner/operations.php` shows arrivals, in-house guests, departures, creates housekeeping tasks and manages task status.
+- Worker page `worker/tasks.php` shows only tasks assigned to the logged-in worker and lets them update progress.
+- The owner task form validates that selected rooms and workers belong to the selected property. Worker task updates require both the assigned worker ID and a valid property assignment.
+- Check-in is blocked unless the booking payment status is `paid`. Check-out is only allowed after check-in.
+
+Migration: `sql/migrations/20261211_hotel_frontdesk_housekeeping.sql`.
+
+This is an initial operational slice, not a full front-office suite. Walk-in bookings, room allocation to individual physical room numbers, guest folios, deposits, night audit, maintenance inventory, restaurant POS and accounting remain future work.

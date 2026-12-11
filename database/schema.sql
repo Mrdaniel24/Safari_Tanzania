@@ -131,7 +131,7 @@ CREATE TABLE `payments` (
   `id` int(11) NOT NULL,
   `booking_id` int(11) NOT NULL,
   `amount` decimal(10,2) NOT NULL,
-  `payment_method` enum('card','mobile_money','bank_transfer') NOT NULL,
+  `payment_method` enum('cash','card','mobile_money','bank_transfer') NOT NULL,
   `transaction_reference` varchar(150) DEFAULT NULL,
   `payment_status` enum('success','failed') NOT NULL DEFAULT 'success',
   `paid_at` timestamp NOT NULL DEFAULT current_timestamp()

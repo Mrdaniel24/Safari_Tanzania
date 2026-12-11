@@ -118,6 +118,7 @@ $cls = fn(string $p) => $ap === $p
                 <span class="material-symbols-outlined">concierge</span><span>Front Desk & Housekeeping</span>
             </a>
             <a href="<?= e(base_url('owner/room_units.php')) ?>" class="<?= $cls('room-units') ?>"><span class="material-symbols-outlined">meeting_room</span><span>Physical Rooms</span></a>
+            <a href="<?= e(base_url('owner/room_allocation.php')) ?>" class="<?= $cls('room-allocation') ?>"><span class="material-symbols-outlined">door_front</span><span>Room Allocation</span></a>
             <a href="<?= e(base_url('owner/guests.php')) ?>" class="<?= $cls('guests') ?>"><span class="material-symbols-outlined">groups</span><span>Guests & Walk-ins</span></a>
             <a href="<?= e(base_url('owner/pos.php')) ?>" class="<?= $cls('pos') ?>"><span class="material-symbols-outlined">point_of_sale</span><span>Restaurant POS</span></a>
             <a href="<?= e(base_url('owner/expenses.php')) ?>" class="<?= $cls('expenses') ?>"><span class="material-symbols-outlined">receipt_long</span><span>Expenses</span></a>

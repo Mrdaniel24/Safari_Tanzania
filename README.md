@@ -71,3 +71,31 @@ For an existing database, back it up and apply migrations in order:
 2. `sql/migrations/20261211_hotel_frontdesk_housekeeping.sql`
 
 Fresh installations can import `database/schema.sql`, which includes these tables and fields. Do not apply the ALTER migrations again after importing the complete fresh-install schema. The trial is 15 days; subscription prices and automatic expiry enforcement are not enabled yet.
+
+## Hotel PMS operations expansion
+
+After the 20261211 tenant/trial and front-desk migrations, apply:
+3. `sql/migrations/20261212_hotel_pms_full_operations.sql`
+
+This migration adds:
+- Individual physical room numbers and operational room status.
+- Hotel guest profiles and guest-linked reservations.
+- Walk-in booking channel and assigned physical room fields.
+- Restaurant / bar / room-service POS products, orders and line items.
+- Property expense ledger.
+- Property-specific staff roles, permission JSON and staff-role assignments.
+
+Owner portal pages added:
+- `owner/room_units.php` — generate room numbers and update room status.
+- `owner/room_allocation.php` — allocate physical rooms to confirmed reservations with date-overlap checks.
+- `owner/guests.php` — register guest profiles, create walk-in reservations and record reception payments.
+- `owner/pos.php` — menu items, restaurant sales, room service and room-charge settlement.
+- `owner/expenses.php` — operational expense ledger.
+- `owner/financial_reports.php` — daily, weekly and monthly paid-revenue / expense summaries.
+- `owner/staff_roles.php` — create roles and assign module permissions to property staff.
+
+Worker permissions are property-scoped. Staff need a role assignment granting the relevant permission to use worker bookings, payments/reports or housekeeping tasks.
+
+Important accounting boundary: the current finance report is a management cash/paid-revenue summary. It is not statutory accounting and does not yet include payroll, tax, depreciation, supplier payables, commission settlement, refunds or accrual accounting. Room-charge POS orders remain open until explicitly settled at reception. Do not treat them as paid revenue before settlement.
+
+Before production, run all SQL migrations against a staging copy, PHP lint on all changed PHP files, and end-to-end tests for overlapping reservations, guest check-in/out, room status, stock decrement, room-charge settlement and staff permission boundaries.

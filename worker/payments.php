@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/auth.php';
 checkRole('worker');
+require_worker_permission('pos');
 
 $workerId = (int)$_SESSION['user_id'];
 $accIds   = worker_accommodation_ids($workerId);

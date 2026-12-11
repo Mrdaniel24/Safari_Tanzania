@@ -26,7 +26,7 @@ $daysLeft = max(0, (int)$now->diff($trialEnd)->format('%r%a'));
 $trialActive = $account['subscription_status'] === 'trialing' && $now < $trialEnd;
 $pageTitle = 'My Hotel Subscription';
 $activePage = 'subscription';
-include __DIR__ . '/../includes/owner_header.php';
+include __DIR__ . '/../includes/header.php';
 ?>
 <div class="max-w-6xl mx-auto p-6 md:p-10 space-y-7">
   <div>
@@ -74,4 +74,4 @@ include __DIR__ . '/../includes/owner_header.php';
   </section>
   <p class="text-xs text-slate-500">Subscription pricing and live payment collection have not been activated. Your hotel bookings remain subject to property approval and verified payment rules.</p>
 </div>
-<?php include __DIR__ . '/../includes/owner_footer.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>

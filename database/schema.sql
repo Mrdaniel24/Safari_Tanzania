@@ -492,3 +492,73 @@ CREATE TABLE `housekeeping_tasks` (
   CONSTRAINT `fk_housekeeping_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_housekeeping_booking` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Full hotel PMS expansion (existing databases: use sql/migrations/20261212_hotel_pms_full_operations.sql).
+CREATE TABLE `hotel_room_units` (
+ `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,`room_id` int(11) NOT NULL,`room_number` varchar(30) NOT NULL,`floor_label` varchar(50) DEFAULT NULL,
+ `unit_status` enum('available','occupied','dirty','cleaning','maintenance') NOT NULL DEFAULT 'available',`notes` text DEFAULT NULL,
+ `created_at` timestamp NOT NULL DEFAULT current_timestamp(),`updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+ PRIMARY KEY(`id`),UNIQUE KEY `uq_room_unit_number`(`room_id`,`room_number`),KEY `idx_room_unit_status`(`room_id`,`unit_status`),
+ CONSTRAINT `fk_room_unit_room` FOREIGN KEY(`room_id`) REFERENCES `rooms`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `hotel_guests` (
+ `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,`accommodation_id` int(11) NOT NULL,`full_name` varchar(150) NOT NULL,`email` varchar(190) DEFAULT NULL,`phone` varchar(40) DEFAULT NULL,
+ `nationality` varchar(80) DEFAULT NULL,`id_type` enum('national_id','passport','driving_licence','other') DEFAULT NULL,`id_number` varchar(100) DEFAULT NULL,`address` text DEFAULT NULL,`notes` text DEFAULT NULL,`created_by` int(11) NOT NULL,
+ `created_at` timestamp NOT NULL DEFAULT current_timestamp(),`updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+ PRIMARY KEY(`id`),KEY `idx_hotel_guest_property`(`accommodation_id`,`full_name`),KEY `idx_hotel_guest_phone`(`phone`),
+ CONSTRAINT `fk_hotel_guest_property` FOREIGN KEY(`accommodation_id`) REFERENCES `accommodations`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+ALTER TABLE `bookings` MODIFY `traveler_id` int(11) DEFAULT NULL,
+ ADD COLUMN `guest_profile_id` bigint(20) unsigned DEFAULT NULL,
+ ADD COLUMN `booking_channel` enum('marketplace','hotel_website','walk_in','phone','manual') NOT NULL DEFAULT 'marketplace',
+ ADD COLUMN `assigned_unit_id` bigint(20) unsigned DEFAULT NULL,
+ ADD KEY `idx_booking_guest_profile`(`guest_profile_id`),ADD KEY `idx_booking_unit`(`assigned_unit_id`),
+ ADD CONSTRAINT `fk_booking_guest_profile` FOREIGN KEY(`guest_profile_id`) REFERENCES `hotel_guests`(`id`) ON DELETE SET NULL,
+ ADD CONSTRAINT `fk_booking_assigned_unit` FOREIGN KEY(`assigned_unit_id`) REFERENCES `hotel_room_units`(`id`) ON DELETE SET NULL;
+CREATE TABLE `hotel_pos_categories` (
+ `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,`accommodation_id` int(11) NOT NULL,`category_name` varchar(100) NOT NULL,`created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+ PRIMARY KEY(`id`),UNIQUE KEY `uq_pos_category`(`accommodation_id`,`category_name`),
+ CONSTRAINT `fk_pos_category_property` FOREIGN KEY(`accommodation_id`) REFERENCES `accommodations`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `hotel_pos_items` (
+ `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,`accommodation_id` int(11) NOT NULL,`category_id` bigint(20) unsigned DEFAULT NULL,`item_name` varchar(150) NOT NULL,`item_description` varchar(255) DEFAULT NULL,
+ `unit_price` decimal(12,2) NOT NULL,`stock_quantity` decimal(12,2) DEFAULT NULL,`track_stock` tinyint(1) NOT NULL DEFAULT 0,`is_available` tinyint(1) NOT NULL DEFAULT 1,
+ `created_at` timestamp NOT NULL DEFAULT current_timestamp(),`updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+ PRIMARY KEY(`id`),KEY `idx_pos_item_property`(`accommodation_id`,`is_available`),
+ CONSTRAINT `fk_pos_item_property` FOREIGN KEY(`accommodation_id`) REFERENCES `accommodations`(`id`) ON DELETE CASCADE,
+ CONSTRAINT `fk_pos_item_category` FOREIGN KEY(`category_id`) REFERENCES `hotel_pos_categories`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `hotel_pos_orders` (
+ `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,`accommodation_id` int(11) NOT NULL,`order_number` varchar(40) NOT NULL,`guest_profile_id` bigint(20) unsigned DEFAULT NULL,`booking_id` int(11) DEFAULT NULL,
+ `order_type` enum('restaurant','room_service','bar','other') NOT NULL DEFAULT 'restaurant',`order_status` enum('open','paid','void') NOT NULL DEFAULT 'open',
+ `payment_method` enum('cash','mobile_money','card','bank_transfer','room_charge') DEFAULT NULL,`subtotal` decimal(12,2) NOT NULL DEFAULT 0,`tax_amount` decimal(12,2) NOT NULL DEFAULT 0,`total_amount` decimal(12,2) NOT NULL DEFAULT 0,
+ `notes` text DEFAULT NULL,`served_by` int(11) NOT NULL,`paid_at` datetime DEFAULT NULL,`created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+ PRIMARY KEY(`id`),UNIQUE KEY `uq_pos_order_number`(`accommodation_id`,`order_number`),KEY `idx_pos_order_property_date`(`accommodation_id`,`created_at`),
+ CONSTRAINT `fk_pos_order_property` FOREIGN KEY(`accommodation_id`) REFERENCES `accommodations`(`id`) ON DELETE CASCADE,
+ CONSTRAINT `fk_pos_order_guest` FOREIGN KEY(`guest_profile_id`) REFERENCES `hotel_guests`(`id`) ON DELETE SET NULL,
+ CONSTRAINT `fk_pos_order_booking` FOREIGN KEY(`booking_id`) REFERENCES `bookings`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `hotel_pos_order_items` (
+ `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,`order_id` bigint(20) unsigned NOT NULL,`item_id` bigint(20) unsigned DEFAULT NULL,`item_name_snapshot` varchar(150) NOT NULL,`quantity` decimal(10,2) NOT NULL,`unit_price` decimal(12,2) NOT NULL,`line_total` decimal(12,2) NOT NULL,`created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+ PRIMARY KEY(`id`),KEY `idx_pos_line_order`(`order_id`),
+ CONSTRAINT `fk_pos_line_order` FOREIGN KEY(`order_id`) REFERENCES `hotel_pos_orders`(`id`) ON DELETE CASCADE,
+ CONSTRAINT `fk_pos_line_item` FOREIGN KEY(`item_id`) REFERENCES `hotel_pos_items`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `hotel_expenses` (
+ `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,`accommodation_id` int(11) NOT NULL,`expense_date` date NOT NULL,`category` varchar(100) NOT NULL,`description` varchar(255) NOT NULL,`amount` decimal(12,2) NOT NULL,
+ `payment_method` enum('cash','mobile_money','card','bank_transfer') NOT NULL DEFAULT 'cash',`reference_number` varchar(100) DEFAULT NULL,`recorded_by` int(11) NOT NULL,`created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+ PRIMARY KEY(`id`),KEY `idx_expense_property_date`(`accommodation_id`,`expense_date`),
+ CONSTRAINT `fk_expense_property` FOREIGN KEY(`accommodation_id`) REFERENCES `accommodations`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `hotel_staff_roles` (
+ `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,`accommodation_id` int(11) NOT NULL,`role_name` varchar(80) NOT NULL,`permissions` json NOT NULL,`is_system_role` tinyint(1) NOT NULL DEFAULT 0,`created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+ PRIMARY KEY(`id`),UNIQUE KEY `uq_staff_role_property`(`accommodation_id`,`role_name`),
+ CONSTRAINT `fk_staff_role_property` FOREIGN KEY(`accommodation_id`) REFERENCES `accommodations`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `hotel_staff_assignments` (
+ `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,`accommodation_id` int(11) NOT NULL,`worker_id` int(11) NOT NULL,`role_id` bigint(20) unsigned NOT NULL,`created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+ PRIMARY KEY(`id`),UNIQUE KEY `uq_staff_property_worker`(`accommodation_id`,`worker_id`),
+ CONSTRAINT `fk_staff_assignment_property` FOREIGN KEY(`accommodation_id`) REFERENCES `accommodations`(`id`) ON DELETE CASCADE,
+ CONSTRAINT `fk_staff_assignment_worker` FOREIGN KEY(`worker_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+ CONSTRAINT `fk_staff_assignment_role` FOREIGN KEY(`role_id`) REFERENCES `hotel_staff_roles`(`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

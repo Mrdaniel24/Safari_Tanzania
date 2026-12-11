@@ -2,6 +2,17 @@
 require_once __DIR__.'/../config/db.php';require_once __DIR__.'/../config/auth.php';checkRole('owner');$owner=(int)$_SESSION['user_id'];
 $props=$pdo->prepare('SELECT id,name FROM accommodations WHERE owner_id=? ORDER BY name');$props->execute([$owner]);$properties=$props->fetchAll();$pid=(int)($_GET['property_id']??($properties[0]['id']??0));
 $valid=$pdo->prepare('SELECT id,name FROM accommodations WHERE id=? AND owner_id=?');$valid->execute([$pid,$owner]);$property=$valid->fetch();
+if($property){
+ $defaults=[
+  'Receptionist'=>['front_desk'=>true,'guests'=>true,'bookings'=>true,'room_status'=>true,'housekeeping'=>false,'pos'=>false,'expenses'=>false,'reports'=>false,'staff'=>false],
+  'Housekeeping'=>['front_desk'=>false,'guests'=>false,'bookings'=>false,'room_status'=>true,'housekeeping'=>true,'pos'=>false,'expenses'=>false,'reports'=>false,'staff'=>false],
+  'Restaurant Staff'=>['front_desk'=>false,'guests'=>false,'bookings'=>false,'room_status'=>false,'housekeeping'=>false,'pos'=>true,'expenses'=>false,'reports'=>false,'staff'=>false],
+  'Accountant'=>['front_desk'=>false,'guests'=>false,'bookings'=>false,'room_status'=>false,'housekeeping'=>false,'pos'=>true,'expenses'=>true,'reports'=>true,'staff'=>false],
+  'Hotel Manager'=>['front_desk'=>true,'guests'=>true,'bookings'=>true,'room_status'=>true,'housekeeping'=>true,'pos'=>true,'expenses'=>true,'reports'=>true,'staff'=>true]
+ ];
+ $seed=$pdo->prepare('INSERT IGNORE INTO hotel_staff_roles(accommodation_id,role_name,permissions,is_system_role) VALUES(?,?,?,1)');
+ foreach($defaults as $roleName=>$permissions)$seed->execute([$pid,$roleName,json_encode($permissions)]);
+}
 if($_SERVER['REQUEST_METHOD']==='POST'){csrf_verify($_POST['_csrf']??null);$pid=(int)($_POST['accommodation_id']??0);$q=$pdo->prepare('SELECT id FROM accommodations WHERE id=? AND owner_id=?');$q->execute([$pid,$owner]);if(!$q->fetchColumn()){flash_set('error','Invalid property.');redirect('owner/staff_roles.php');}
  $action=$_POST['action']??'';
  if($action==='create_role'){$name=trim($_POST['role_name']??'');$keys=['front_desk','guests','bookings','room_status','housekeeping','pos','expenses','reports','staff'];$permissions=[];foreach($keys as $key)$permissions[$key]=isset($_POST['permissions'][$key]);if($name===''){flash_set('error','Role name is required.');}else{$ins=$pdo->prepare('INSERT INTO hotel_staff_roles(accommodation_id,role_name,permissions,is_system_role) VALUES(?,?,?,0)');try{$ins->execute([$pid,$name,json_encode($permissions)]);flash_set('success','Custom staff role created.');}catch(PDOException $e){flash_set('error','A role with that name already exists.');}}}

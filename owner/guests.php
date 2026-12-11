@@ -28,6 +28,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $nights=(new DateTime($checkin))->diff(new DateTime($checkout))->days;$total=$nights*(float)$room['price'];
   $pdo->beginTransaction();
   try{
+   $propertyLock=$pdo->prepare('SELECT id FROM accommodations WHERE id=? FOR UPDATE');$propertyLock->execute([$pid]);$propertyLock->fetchColumn();
    $inventoryCheck=$pdo->prepare("SELECT r.total_rooms,COALESCE(MAX(ri.booked_rooms),0) booked FROM rooms r LEFT JOIN room_inventory ri ON ri.room_id=r.id AND ri.inventory_date>=? AND ri.inventory_date<? WHERE r.id=? GROUP BY r.id FOR UPDATE");
    $inventoryCheck->execute([$checkin,$checkout,$roomId]);$inventory=$inventoryCheck->fetch();
    if(!$inventory || (int)$inventory['booked'] >= (int)$inventory['total_rooms']) throw new DomainException('No remaining inventory for this room category on the selected dates.');

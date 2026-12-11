@@ -58,7 +58,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('owner/operations.php');
         }
         $upd->execute([$ownerId,$bookingId]);
-        flash_set('success', $next === 'checked_in' ? 'Guest checked in.' : 'Guest checked out.');
+        if ($next === 'checked_in') {
+            $pdo->prepare("UPDATE hotel_room_units SET unit_status='occupied' WHERE id=(SELECT assigned_unit_id FROM bookings WHERE id=?)")->execute([$bookingId]);
+        } elseif ($next === 'checked_out') {
+            $pdo->prepare("UPDATE hotel_room_units SET unit_status='dirty' WHERE id=(SELECT assigned_unit_id FROM bookings WHERE id=?)")->execute([$bookingId]);
+        }
+        flash_set('success', $next === 'checked_in' ? 'Guest checked in; assigned room marked occupied.' : 'Guest checked out; assigned room marked dirty for housekeeping.');
         redirect('owner/operations.php');
     }
 

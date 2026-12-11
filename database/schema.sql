@@ -154,6 +154,20 @@ CREATE TABLE `rooms` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `room_rate_calendar` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `room_id` int(11) NOT NULL,
+  `rate_date` date NOT NULL,
+  `price` decimal(12,2) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_room_rate_date` (`room_id`,`rate_date`),
+  KEY `idx_rate_date` (`rate_date`),
+  CONSTRAINT `fk_room_rate_calendar_room` FOREIGN KEY (`room_id`) REFERENCES `rooms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_room_rate_positive` CHECK (`price` > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `room_images` (
   `id` int(11) NOT NULL,
   `room_id` int(11) NOT NULL,

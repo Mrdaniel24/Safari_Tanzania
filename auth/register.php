@@ -51,8 +51,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'INSERT INTO users (full_name, email, phone, password, role, status)
                  VALUES (?, ?, ?, ?, ?, "active")'
             );
-            $stmt->execute([$full_name, $email, $phone ?: null, $hash, $role]);
-            flash_set('success', 'Account created. Please log in.');
+            $pdo->beginTransaction();
+            try {
+                $stmt->execute([$full_name, $email, $phone ?: null, $hash, $role]);
+                $newUserId = (int)$pdo->lastInsertId();
+
+                if ($role === 'owner') {
+                    $accountCode = 'HTL-' . str_pad((string)$newUserId, 8, '0', STR_PAD_LEFT);
+                    $accountStmt = $pdo->prepare("INSERT INTO hotel_accounts (owner_user_id, account_code, account_status) VALUES (?, ?, 'trial')");
+                    $accountStmt->execute([$newUserId, $accountCode]);
+                    $hotelAccountId = (int)$pdo->lastInsertId();
+
+                    $trialStmt = $pdo->prepare("
+                        INSERT INTO hotel_subscriptions
+                        (hotel_account_id, plan_code, plan_name, billing_cycle, currency, subscription_amount, trial_started_at, trial_ends_at, subscription_status)
+                        VALUES (?, 'pms_standard', 'Hotel PMS Standard', 'monthly', 'TZS', 0.00, NOW(), DATE_ADD(NOW(), INTERVAL 15 DAY), 'trialing')
+                    ");
+                    $trialStmt->execute([$hotelAccountId]);
+                    $subscriptionId = (int)$pdo->lastInsertId();
+
+                    $eventStmt = $pdo->prepare("
+                        INSERT INTO hotel_subscription_events (hotel_account_id, subscription_id, event_type, actor_user_id, details)
+                        VALUES (?, ?, 'trial_started', ?, JSON_OBJECT('trial_days', 15, 'access_model', 'marketplace_and_pms'))
+                    ");
+                    $eventStmt->execute([$hotelAccountId, $subscriptionId, $newUserId]);
+                }
+
+                $pdo->commit();
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                throw $e;
+            }
+            flash_set('success', $role === 'owner'
+                ? 'Hotel account created with marketplace access and a 15-day PMS trial. Please log in.'
+                : 'Account created. Please log in.');
             redirect('auth/login.php');
         }
     }

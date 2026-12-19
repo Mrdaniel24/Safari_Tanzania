@@ -1,99 +1,91 @@
-# SAFARI TANZANIA — Tourism Booking System
+# Safari Tanzania
+Hotel marketplace + Property Management System (PMS) + Super Admin.
 
-PHP 8 + MySQL implementation of the SAFARI TANZANIA booking platform.
-Designed to run on **XAMPP** (Apache + MySQL).
+Standalone development release based on the connected Safari Tanzania website and Hotel PMS. The public storefront retains its original layout. This branch is a separate implementation; it is **not** a migration of the existing private repository's develop branch.
 
-## What's included (v1 — Core booking flow)
+## Run locally (Windows, macOS or Linux)
 
-- ✅ Phase 1 — PHP folder structure + reusable header/footer
-- ✅ Phase 2 — Registration & login with `password_hash()` / `password_verify()`,
-  `session_regenerate_id()`, role-based redirect
-- ✅ Phase 3 — `checkRole()` middleware in `config/auth.php`
-- ✅ Phase 6 — Booking with **overlap-detection availability check** (also respects `total_rooms`)
-- ✅ Phase 7 — **Mock payment recorder** (insert into `payments`, flips booking to `paid`)
-- ✅ Phase 8 — Traveler dashboard, my bookings, cancel flow
-- ✅ Public homepage, listing, search, accommodation details
-- ⏳ Phases 4, 5, 9, 10 — Owner CRUD pages and admin panel are **scaffolded** (dashboards land);
-  full management UI to be added in the next iteration.
+Requires Node.js 22.13+ (Node 24 recommended). No third-party npm dependencies or external database are needed.
 
-## Setup
+1. Clone this branch and open the repository root.
+2. Run `npm test` to check the booking and platform workflows.
+3. Create a private platform administrator. Provide your own unique password (at least 12 characters) through the environment; never commit it.
 
-1. Copy this folder into `xampp/htdocs/`. The path can be `htdocs/SAFARI TANZANIA/`.
-2. Start **Apache** and **MySQL** in the XAMPP control panel.
-3. Open phpMyAdmin → **Import** → choose `sql/schema.sql` → Go.
-   (Or run `mysql -u root < sql/schema.sql`.)
-4. If your MySQL password isn't blank, update `config/db.php` (`DB_USER`, `DB_PASS`).
-5. Visit `http://localhost/SAFARI%20TANZANIA/` in your browser.
-
-## Creating accounts
-
-The seed file inserts demo *user rows* but their password hashes are placeholders
-that won't verify. The cleanest path is:
-
-1. Go to `/auth/register.php` and create a new traveler account.
-2. To promote that account:
-   ```sql
-   UPDATE users SET role='owner' WHERE email='you@example.com';
-   -- or
-   UPDATE users SET role='admin' WHERE email='you@example.com';
-   ```
-
-## Security highlights
-
-- **PDO prepared statements** everywhere — no string concatenation in SQL
-- **`password_hash()` / `password_verify()`** for credentials
-- **Session hardening** — `httponly`, `samesite=Lax`, `session_regenerate_id(true)` on login
-- **CSRF tokens** on every POST form
-- **Output escaping** via `e()` (htmlspecialchars wrapper)
-- **Ownership checks** on cancellations and payments
-- **Overlap-safe booking** SQL respects `total_rooms` so multi-unit rooms work correctly
-
-## Folder map
-
-```
-/SAFARI TANZANIA
-├── index.php                  ← entry, redirects to public/
-├── .htaccess
-├── /config         db.php · auth.php
-├── /includes       header.php · footer.php
-├── /auth           register.php · login.php · logout.php
-├── /public         index.php · accommodation_listing.php · accommodation_details.php
-├── /traveler      dashboard.php · book_room.php · payment.php · my_bookings.php
-├── /owner          dashboard.php (full CRUD next iteration)
-├── /admin          dashboard.php (full panel next iteration)
-├── /assets/css     style.css
-└── /sql            schema.sql
+PowerShell:
+```powershell
+$env:SAFARI_ADMIN_PASSWORD = Read-Host "Choose Super Admin password" -MaskInput
+npm run admin -- your-admin@example.com
+Remove-Item Env:SAFARI_ADMIN_PASSWORD
+npm start
 ```
 
-## Next iteration
+Bash:
+```bash
+read -rs -p "Choose Super Admin password: " SAFARI_ADMIN_PASSWORD; echo
+export SAFARI_ADMIN_PASSWORD
+npm run admin -- your-admin@example.com
+unset SAFARI_ADMIN_PASSWORD
+npm start
+```
 
-Owner property/room CRUD (`add_property.php`, `edit_property.php`, `manage_rooms.php`,
-`manage_bookings.php`) and admin panel (`users.php`, `accommodations.php`, `bookings.php`,
-`reports.php`) — all the structure and middleware are in place.
+4. Open http://127.0.0.1:3000
 
+| Page | Local URL |
+|---|---|
+| Public booking website | http://127.0.0.1:3000/ |
+| Sign in or create an account | http://127.0.0.1:3000/login.html |
+| Hotel PMS | http://127.0.0.1:3000/workspace.html |
+| Super Admin | http://127.0.0.1:3000/platform.html |
+| Hotel onboarding | http://127.0.0.1:3000/partners.html |
+| Customer bookings | http://127.0.0.1:3000/my-bookings.html |
+| Training portfolio | http://127.0.0.1:3000/trial.html |
 
-SAFARI TANZANIA Software Requirements Specification (SRS).
-1. Introduction 
-1.1 Purpose of the Document This Software Requirements Specification (SRS) describes the complete structure, functional requirements, and non-functional requirements of the SAFARI TANZANIA system. The purpose of this document is to provide a clear and detailed explanation of how the system should operate before the actual development begins. It acts as a formal agreement between stakeholders, developers, designers, testers, and supervisors. This document explains what the system will do, how users will interact with it, what technologies will be used, and what limitations must be considered. It translates the project idea and research findings into technical system requirements that can guide system design and coding. The SRS ensures that misunderstandings are avoided during development. It also helps in testing and validation because every implemented feature must match what is written in this document. Once approved, this document becomes the main reference for system development, implementation, and evaluation. 
-1.2 Purpose of the System SAFARI TANZANIA is a web-based accommodation booking and location system designed to improve how travelers search, locate, and reserve hotels, lodges, and guest houses across Tanzania. Many small and medium accommodation providers do not have proper online visibility, making it difficult for travelers to find reliable information. The purpose of the system is to provide one centralized platform where users can search accommodations, compare prices, check availability, view room types, and see the exact location on a map. The system will reduce dependency on phone calls and physical visits. The platform also aims to support small accommodation businesses by giving them online exposure. By digitizing booking and location services, the system improves convenience, saves time, increases transparency, and enhances the overall tourism experience in Tanzania. 
-1.3 Scope The SAFARI TANZANIA system will focus on accommodation booking and location services within Tanzania. The system will allow travelers to search accommodations by region, price range, or room type. Users will be able to view detailed accommodation profiles including images, services offered, contact details, and map location. The system will allow users to: Create and manage accounts Search and filter accommodations View room details and availability Make reservations View booking history Cancel bookings (if allowed) Accommodation owners will be able to: Register their property Add room types and prices Update availability Manage bookings The first version will be a web-based system developed using PHP, HTML, CSS, JavaScript, MySQL, and Google Maps API.
- 2. Overall Description 
-2.1 Product Perspective SAFARI TANZANIA is a standalone web-based system that integrates accommodation booking with real-time location guidance. Unlike traditional systems that only focus on reservations, this platform combines booking functionality with mapping services. The system will function as a centralized tourism support tool. It will connect three main stakeholders: travelers, accommodation owners, and system administrators. The product will run through a web browser and will not require installation. It will have a user friendly interface that works on both desktop and mobile browsers. The system architecture will include a frontend (user interface), backend (server-side logic), and a database (data storage). The goal is to create a structured and reliable digital system rather than just a simple listing website.
- 2.2 Product Goals The main goals of SAFARI TANZANIA are: To simplify the accommodation booking process To increase visibility for small and local accommodations To improve tourism digital services in Tanzania To provide accurate location guidance using maps To reduce booking confusion and misinformation To create a reliable and secure reservation system The system aims to reduce the inconvenience of switching between different platforms for booking and location searching. It also seeks to improve trust between travelers and accommodation providers by providing verified and structured information. 
-3. Functional Requirements 
-3.1 User Registration and Authentication The system shall allow users to register and log in securely. Travelers and accommodation owners must create accounts before accessing certain services. Users shall: Register using name, email, phone number, and password Log in using valid credentials Log out securely Reset password if forgotten Authentication ensures privacy, security, and personalized booking history. User sessions must be managed securely to prevent unauthorized access. 
-3.2 Accommodation Management The system shall allow accommodation owners to manage their property listings. Owners shall: Add accommodation details (name, location, description) Upload images Add room types and prices Update room availability Edit or delete listings This module ensures accommodation information is always up to date and accurate for travelers. 
-3.3 Booking Management The system shall allow users to make reservations. Users shall: Select accommodation and room Choose booking dates Confirm booking View booking history Cancel booking if policy allows The system shall automatically reduce availability after successful booking to prevent double booking. 
-3.4 Location and Map Integration The system shall integrate Google Maps API. Users shall: View exact accommodation location See directions View map markers Access navigation support This feature improves travel convenience and reduces confusion in unfamiliar areas.
- 4. Non-Functional Requirements 
-4.1 Usability The system shall have a clean and simple interface. Navigation must be clear and consistent. Text should be readable with proper contrast. The design should work well on different screen sizes. 
-4.2 Performance The system shall load pages quickly. Search results should display without noticeable delay. Booking confirmation must be processed efficiently.
- 4.3 Security Passwords must be encrypted in the database. The system must use HTTPS in production. Input validation must prevent SQL injection and other attacks. 
-4.4 Reliability The system must store booking data accurately. It must prevent duplicate bookings. Database backups should be maintained regularly. 
-5. System Architecture Requirements 
-5.1 Frontend HTML CSS JavaScript 
-5.2 Backend PHP REST-like API structure 
-5.3 Database MySQL Structured relational tables 
-5.4 External Services Google Maps API
- 6. Data Requirements Main entities include: Users Accommodations Rooms Bookings Payments Admin Relationships: One user can have many bookings One accommodation can have many rooms One room can have many bookings 
-7. Conclusion This SRS defines the full structural and functional requirements of SAFARI TANZANIA. The system is designed to improve accommodation booking efficiency, increase digital visibility for small hospitality businesses, and simplify travel planning. Once approved, this document will guide database design, system development, testing, and deployment
+**Data:** `data/safari.sqlite` is created and migrated automatically. It stays on the local computer. It is ignored by Git, along with WAL files, environment files and deployment configuration. This release intentionally does not contain any production guest, payment or account database.
+
+## Try the full booking flow
+
+1. Create an owner account in the login screen and open Hotel PMS.
+2. Create a training hotel. The system creates five separately numbered rooms in the database.
+3. Open the public website, select suitable stay dates, and use the bookable inventory filter (`/?bookable=1#malazi`). Select the training hotel and a physical room.
+4. Choose **Booking tu (bila kulipa)** or **Booking na malipo (demo)**.
+5. Unpaid reservations hold the room for a configurable interval (default 120 minutes). A training payment confirms the booking and creates a labelled trial payment record.
+6. Open the PMS and confirm a pending reservation; check in the guest, check out early, then mark the dirty room clean/Available. The public website uses the same database.
+7. Sign in with the administrator account to approve/suspend real hotel listings, manually record verified offline subscription receipts, set the fixed commission rate, and review platform and trial records.
+
+For a real hotel onboarding application: register an account, submit the hotel form, add rooms and listing details in PMS, then obtain Super Admin approval. The trial period is 15 days. An expired/suspended property is excluded from public inventory; existing guest service remains available. Training properties do not represent real supply, funds or partnerships.
+
+Commission rate starts **unconfigured**. Set it only after business approval. A rate of 2% is an illustrative scenario, not a default contract. Simulated online payments generate an allocation only when the rate is configured. No automatic money transfer takes place.
+
+## Architecture
+
+- `dist/`: responsive website, checkout, Hotel PMS, training and Super Admin interfaces.
+- `worker/api.mjs`: shared booking, room, hotel, platform and staff API; prepared SQL queries and scoped access.
+- `server/`: Node HTTP adapter, SQLite migrations, password hashing, hashed cookie sessions, trusted identity injection, static hosting.
+- `drizzle/`: ordered SQL migrations, constraints, overlap triggers and ledger tables.
+- `tests/`: automated lifecycle, marketplace, frontend and end-to-end HTTP tests.
+- `scripts/create-admin.mjs`: privileged account bootstrap.
+- `docs/PROJECT_SPEC.md`: implementation status and production roadmap.
+
+The local server maps verified session identity to the internal API contract. Incoming client-supplied identity headers are stripped. The legacy hosted worker is retained for reference, not exposed as a standalone external API; its hosting adapter needs a trusted identity provider and a separately configured deployment manifest.
+
+## Security and production limits
+
+This is a **connected development release**, not a production-approved launch. The server binds to loopback by default. Do not expose it to the public internet until TLS, reverse proxy, rate limiting, account recovery, verified email ownership, logging, monitoring, backup and deployment security reviews are complete. Invitations are not granted to unverified local emails. Admin can manually verify email ownership only after independent confirmation.
+
+Online payments are **trial-only**; live hotel bookings can be reserved without advance payment. No licensed payment provider credentials, webhook integration, actual split payout, refunds or real settlement automation are included. Do not introduce a frontend-controlled payment-success flag. No payment PIN, OTP or card details are collected.
+
+The hotel directory contains sample/editorial listings and illustrative photography; only approved published PMS inventory can accept reservations. Verify hotel identity, GPS, permission to use photos, pricing and actual partnerships before launch.
+
+No live preview database or secret has been exported. The local database starts empty; use the training workflow for test records. The source branch and the existing ChatGPT Sites preview are separate deployments.
+
+## Test
+
+```bash
+npm test
+```
+
+Six test suites cover database-backed PMS and public booking, tenant isolation, date overlap, hold expiry, check-in/out and cleaning, idempotency, trial payment ledger, standalone HTTP authentication, forged identity rejection, same-origin requests, platform approval, subscriptions and commission allocation, and persistence across database reopen.
+
+## Link to existing preview
+
+The earlier ChatGPT Sites preview is separately hosted; this repository is the portable version and does not deploy changes to that preview automatically.

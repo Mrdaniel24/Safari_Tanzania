@@ -1,0 +1,12 @@
+/* Only the checkout choices change; the public storefront remains intact. */
+.checkout-form .booking-choices{display:grid;gap:10px;border:0;padding:0;margin:0;min-width:0}
+.checkout-form .booking-choices legend{font-size:1rem;font-weight:650;color:#254532;margin-bottom:10px}
+.checkout-form .booking-choice{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:start;gap:12px;padding:14px;border:1px solid #cfdcd1;border-radius:9px;background:#fff;cursor:pointer}
+.checkout-form .booking-choice:has(input:checked){border-color:#427454;background:#f1f6ef;box-shadow:0 0 0 1px #427454}
+.checkout-form .booking-choice input{accent-color:#326744;width:18px;height:18px;margin:3px 0 0}
+.checkout-form .booking-choice strong,.checkout-form .booking-choice small{display:block}
+.checkout-form .booking-choice small{margin-top:5px;font-size:.82rem;line-height:1.5;color:#526659}
+.checkout-form .booking-choice b{font-size:.93rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.checkout-form .booking-choice.choice-disabled{cursor:not-allowed;background:#f6f7f5;color:#68776b}
+.checkout-form #provider-field[hidden]{display:none!important}
+@media(max-width:420px){.checkout-form .booking-choice{grid-template-columns:20px minmax(0,1fr)}.checkout-form .booking-choice b{grid-column:2}}

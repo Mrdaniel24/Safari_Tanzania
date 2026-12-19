@@ -1,0 +1,20 @@
+'use strict';
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]),money=v=>'TZS '+Number(v||0).toLocaleString('en-TZ');
+const ref=b=>b.legacy_reference||b.id.slice(0,8).toUpperCase();
+const badge=s=>'<span class="state '+esc(({Confirmed:'Available',Pending:'Dirty','Checked in':'Occupied','Checked out':'Cleaning',Cancelled:'Maintenance',Expired:'Maintenance'})[s]||s)+'">'+esc(s)+'</span>';
+let data=null,query='',filter='';
+const path=id=>'/workspace.html?property='+encodeURIComponent(id)+'#bookings';
+function renderTable(){
+ const rows=data.bookings.filter(b=>(!filter||b.property_id===filter)&&(!query||[ref(b),b.hotel,b.room,b.guest,b.status].some(v=>String(v).toLowerCase().includes(query))));
+ $('#trial-register').innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>Reference / Guest</th><th>Trial hotel</th><th>Room</th><th>Stay dates</th><th>Status</th><th>Booking value</th><th>Trial receipts</th><th>Action</th></tr></thead><tbody>'+rows.map(b=>'<tr><td><strong>'+esc(ref(b))+'</strong><small>'+esc(b.guest)+'</small></td><td>'+esc(b.hotel)+'<small>'+esc(b.source)+'</small></td><td>'+esc(b.room)+(b.legacy_reference&&!b.legacy_room_number?'<small>Assigned for trial</small>':'')+'</td><td>'+esc(b.arrival)+'<small>to '+esc(b.departure)+'</small></td><td>'+badge(b.status)+'</td><td>'+money(b.total)+'</td><td>'+money(b.paid)+'</td><td><a class="secondary-button" href="'+path(b.property_id)+'">Manage</a></td></tr>').join('')+'</tbody></table></div>':'<p class="panel-note">No matching bookings.</p>';
+ $('#trial-count').textContent=rows.length+' records';
+}
+async function load(){
+ try{
+ const response=await fetch('/api/trial/overview',{cache:'no-store'});data=await response.json();if(!response.ok)throw Error(data.error||'Request failed');
+ const list=data.properties,sum=k=>list.reduce((n,p)=>n+Number(p[k]),0);
+ $('#trial-content').innerHTML='<div class="metric-grid">'+[['Trial hotels',list.length,'Separate workspaces'],['Imported bookings',sum('imported_count'),'Legacy demo records'],['Total reservations',sum('booking_count'),'Shared database'],['Trial receipts',money(sum('trial_receipts')),'Simulated funds only']].map(([l,v,d])=>'<article class="metric-card"><div class="metric-top">'+esc(l)+'</div><strong>'+esc(v)+'</strong><small>'+esc(d)+'</small></article>').join('')+'</div><section class="panel"><div class="panel-head"><div><h2>Trial hotels</h2><p>Open a hotel to manage its bookings, rooms and accounting.</p></div></div><div class="trial-hotels">'+list.map(p=>'<article class="trial-hotel"><div><strong>'+esc(p.name)+'</strong><small>'+esc(p.region)+'</small></div><div class="trial-stats"><span><strong>'+p.room_count+'</strong> rooms</span><span><strong>'+p.booking_count+'</strong> bookings</span><span><strong>'+p.pending_count+'</strong> pending</span></div><div class="trial-actions"><a class="primary-button" href="'+path(p.id)+'">Open PMS</a><a class="secondary-button" href="/?hotel='+encodeURIComponent(p.id)+'">Test booking</a></div></article>').join('')+'</div></section><section class="panel"><div class="panel-head"><div><h2>Combined trial register</h2><p>All booking records across your trial properties.</p></div></div><div class="filters register-filters"><label>Search<input id="trial-query" type="search" placeholder="Hotel, reference, guest, room" value="'+esc(query)+'"></label><label>Hotel<select id="trial-filter"><option value="">All trial hotels</option>'+list.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===filter?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></label><span id="trial-count"></span></div><div id="trial-register"></div></section>';
+ $('#trial-query').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();renderTable()});$('#trial-filter').addEventListener('change',e=>{filter=e.target.value;renderTable()});renderTable();
+ }catch(e){$('#trial-content').textContent=e.message;}
+}
+$('#refresh').onclick=load;load();

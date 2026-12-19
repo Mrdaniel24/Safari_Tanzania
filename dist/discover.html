@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nafasi za vyumba | Safari Tanzania</title><link rel="stylesheet" href="cloud-pms.css">
+<style>
+.discovery{max-width:1120px;margin:auto;padding:24px clamp(16px,4vw,42px)}.discovery header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:32px}.discovery h1{font-size:clamp(26px,4vw,38px);margin-bottom:7px}.discovery .lead{color:#566a69;margin-bottom:22px}.discovery .panel{margin-top:16px}.discovery .room-option{padding:10px 0;border-top:1px solid #e0e7e9;display:flex;justify-content:space-between;gap:12px}.discovery .room-option span{color:#52655e}.discovery #status{margin:14px 0;color:#475e57}.discovery .location-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+
+#results.catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));gap:16px}
+.catalog-card{overflow:hidden;border:1px solid #dfe7e3;border-radius:14px;background:#fff;display:flex;flex-direction:column}
+.catalog-photo{position:relative;background:#eaf0ec;aspect-ratio:16/10;overflow:hidden}.catalog-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-label{position:absolute;bottom:8px;left:8px;background:#153b33;color:#fff;border-radius:5px;padding:4px 8px;font-size:11px}
+.catalog-body{padding:16px;display:grid;gap:8px;flex:1}.catalog-body h2{font-size:18px;margin:0}.catalog-body p{margin:0;color:#546760}
+.catalog-category{font-size:11px;letter-spacing:.05em;text-transform:uppercase}.catalog-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto}
+#hotel-detail{width:min(680px,calc(100% - 24px));max-height:90vh;border:0;border-radius:16px;padding:18px;background:white;color:#153b33}#hotel-detail::backdrop{background:#153b337f}
+.detail-close{display:flex;justify-content:flex-end;margin-bottom:10px}.detail-record{display:grid;grid-template-columns:minmax(90px,1fr) 2fr;gap:8px 16px;margin:16px 0}.detail-record dt{font-weight:600}.detail-record dd{margin:0;overflow-wrap:anywhere}.detail-links{display:flex;flex-wrap:wrap;gap:8px}
+</style><script defer src="discover.js?v=44"></script></head>
+<body><main class="discovery"><header><a href="./"><strong>Safari Tanzania</strong></a><a class="secondary-button" href="workspace.html">Hotel workspace</a></header>
+<h1>Tafuta hoteli na nafasi za vyumba</h1>
+<p class="lead">Angalia bei ya malazi na vyumba vilivyo wazi kwa tarehe ulizochagua.</p>
+<p><a class="secondary-button" href="./#malazi">Angalia malazi</a> <a class="secondary-button" href="discover.html?mode=live">Nafasi kutoka PMS</a></p>
+
+<section class="panel"><form class="form-grid" id="search">
+<label>Hoteli au eneo<input name="place" type="search" maxlength="100" placeholder="Mkoa, wilaya au jina la hoteli"></label>
+<label id="region-filter">Mkoa<select name="region"><option value="">Mikoa yote</option></select></label>
+<label>Kuingia<input name="arrival" type="date" required></label>
+<label>Kutoka<input name="departure" type="date" required></label>
+<label>Panga kwa<select name="sort"><option value="name">Jina</option><option value="distance">Zilizo karibu</option><option value="low">Bei nafuu</option><option value="high">Bei kubwa</option><option value="availability">Vyumba vingi vilivyo wazi</option></select></label>
+<label>Aina ya chumba<select name="roomType"><option value="">Zote</option></select></label>
+<button>Tafuta</button></form>
+<div class="location-controls"><button type="button" id="gps" class="secondary-button">Tumia eneo langu</button><span id="location-status" role="status"></span></div></section>
+<p id="status" role="status"></p><div id="results"></div><dialog id="hotel-detail" aria-labelledby="detail-title"><form method="dialog" class="detail-close"><button class="secondary-button" aria-label="Funga taarifa">Funga</button></form><div id="detail-content"></div></dialog></main></body></html>

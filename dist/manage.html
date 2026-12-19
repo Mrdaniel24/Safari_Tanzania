@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="sw">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Admin | Safari Tanzania</title>
+<link rel="stylesheet" href="admin.css">
+<script defer src="admin-store.js"></script><script defer src="hotel-directory.js?v=47"></script><script defer src="hotels.js?v=51"></script><script defer src="reservations.js"></script><script defer src="platform-billing.js"></script><script defer src="manage.js?v=51"></script>
+</head>
+<body class="admin-body">
+<div class="admin-layout" id="admin-layout" hidden>
+<aside class="admin-sidebar" id="admin-sidebar">
+<a class="admin-identity" href="./"><span class="admin-mark">ST</span><span>Safari Tanzania<small>Usimamizi</small></span></a>
+<nav aria-label="Menyu ya admin">
+<div class="sidebar-group"><a href="#dashboard">Dashboard</a></div>
+<div class="sidebar-group"><a href="#hoteli">Hoteli</a><a href="#maombi">Maombi ya Hoteli</a><a href="#vyumba">Vyumba</a></div>
+<div class="sidebar-group"><a href="pms.html">Hotel PMS</a><a href="workspace.html">Cloud PMS</a><a href="#booking">Booking</a><a href="#malipo">Malipo</a><a href="billing.html">Subscription &amp; Commission</a><a href="#ripoti">Ripoti</a></div>
+<div class="sidebar-group"><a href="#connections">Miunganisho</a><a href="#galeri">Galeri</a><a href="#tovuti">Mipangilio</a></div>
+</nav>
+<div class="admin-sidebar-end"><a href="./">Tazama tovuti</a><button id="logout" type="button">Toka</button></div>
+</aside>
+<main class="admin-main">
+<div class="admin-toolbar">
+<button type="button" id="toggle-sidebar" aria-controls="admin-sidebar" aria-expanded="true" aria-label="Fungua au funga menyu">☰</button>
+<span id="admin-path">Dashboard</span>
+<div class="admin-account"><span class="admin-avatar" aria-hidden="true">A</span><span>Admin</span></div>
+</div>
+<header class="admin-top"><div><h1 id="admin-title">Dashboard</h1><p id="admin-intro">Muhtasari wa hoteli, booking na malipo.</p></div><a href="./" class="admin-quick">Fungua tovuti</a></header>
+<p id="admin-feedback" role="status"></p>
+<div id="admin-page"></div>
+</main>
+</div>
+</body></html>

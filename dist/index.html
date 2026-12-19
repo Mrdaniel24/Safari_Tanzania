@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safari Tanzania | Tafuta Malazi</title>
+<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="checkout-options.css?v=59">
+<script defer src="admin-store.js"></script><script defer src="hotel-directory.js?v=47"></script><script defer src="hotels.js?v=51"></script><script defer src="shell.js?v=44"></script>
+<script defer src="reservations.js"></script><script defer src="platform-billing.js"></script>
+<script defer src="pms-booking-bridge.js?v=56"></script>
+<script defer src="booking.js?v=59"></script>
+<script defer src="app.js?v=58"></script>
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+<section class="hero" aria-labelledby="intro">
+<video id="intro-video" class="hero-video" muted loop playsinline preload="none" poster="assets/hero-bg.png" aria-hidden="true">
+<source src="assets/safari-intro.mp4" type="video/mp4">
+</video>
+<div class="wrap hero-copy"><h1 id="intro" data-home-headline>Pata malazi<br> Tanzania.</h1><p data-home-intro>Chagua eneo na tarehe, linganisha vyumba, kisha weka nafasi.</p>
+<a class="hero-action" href="#search-panel">Tafuta malazi</a></div>
+<button id="video-control" type="button" aria-controls="intro-video">Cheza video</button>
+</section>
+<section id="search-panel" class="wrap search-wrap" aria-label="Tafuta malazi">
+<div class="search-mode" id="search-mode">
+<button type="button" id="nearby-search">Hoteli zilizo karibu nami</button>
+<label class="nearby-radius">Umbali wa juu<select id="nearby-radius">
+<option value="5">km 5</option><option value="10">km 10</option><option value="25">km 25</option><option value="50" selected>km 50</option>
+</select></label>
+<a href="#area-search" id="manual-search">Tafuta eneo jingine</a>
+<p id="location-status" role="status"></p>
+</div>
+<form id="search">
+<label data-catalog-filter>Jina la hoteli au eneo<input type="search" id="area-search" list="hotel-search-options" maxlength="100" placeholder="Mfano: Meru Canopy Lodge"></label>
+<label data-catalog-filter>Mkoa<select id="region"><option value="">Maeneo yote</option></select></label>
+<label data-catalog-filter>Bei ya juu kwa usiku<select id="budget"><option value="">Bei zote</option><option value="150000">TZS 150,000</option><option value="250000">TZS 250,000</option><option value="400000">TZS 400,000</option></select></label>
+<label>Tarehe ya kuingia<input id="check-in" name="check-in" type="date"></label>
+<label>Tarehe ya kutoka<input id="check-out" name="check-out" type="date"></label>
+<label>Muda wa kuingia (EAT)<input id="arrival-time" name="arrival-time" type="time" value="14:00"></label>
+<button type="submit">Tafuta malazi</button>
+</form>
+<datalist id="hotel-search-options"></datalist>
+<p id="date-error" class="date-error" role="alert" hidden></p>
+</section>
+<section class="wrap listings" id="malazi" aria-labelledby="listing-title">
+<div class="listing-heading"><h2 id="listing-title">Chagua malazi yako</h2><p class="note">Picha za mfano zina lebo. Nafasi na bei halisi hutoka kwa hoteli zilizounganishwa.</p></div>
+<div class="result-filters" id="result-filters" aria-label="Chuja malazi">
+<label>Aina ya malazi<select id="stay-type"><option value="">Aina zote</option></select></label>
+<label>Nyota za hoteli<select id="hotel-stars"><option value="">Nyota zote</option></select></label>
+<label>Wageni katika chumba<select id="guest-count"><option value="1">Mgeni 1</option><option value="2">Wageni 2</option><option value="3">Wageni 3</option><option value="4">Wageni 4</option><option value="5">Wageni 5</option><option value="6">Wageni 6</option><option value="7">Wageni 7</option><option value="8">Wageni 8</option></select></label>
+<label>Panga matokeo<select id="result-sort"><option value="">Pendekezo la msingi</option><option value="low">Bei ya chini kwanza</option><option value="high">Bei ya juu kwanza</option><option value="name">Jina A hadi Z</option></select></label>
+<button type="button" id="clear-filters">Futa vichujio</button>
+</div>
+<p id="count" aria-live="polite"></p><div class="grid" id="results"></div>
+</section>
+<section class="wrap listings" id="galeri"><div class="listing-heading"><h2>Galeri</h2><a class="listing-link" href="gallery.html">Tazama picha zote</a></div><div class="gallery" id="home-gallery-photos">
+</div></section>
+<section id="hotel-page" class="wrap hotel-page" hidden><div id="property"></div></section>
+<section id="checkout-page" class="wrap checkout-page" aria-label="Booking ya hoteli" hidden></section>
+</main>
+<footer id="site-footer"></footer>
+</body>
+</html>

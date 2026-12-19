@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotel Management | Safari Tanzania</title>
+<link rel="stylesheet" href="pms.css">
+<script defer src="admin-store.js"></script><script defer src="hotel-directory.js?v=47"></script><script defer src="hotels.js?v=51"></script><script defer src="reservations.js"></script><script defer src="platform-billing.js"></script><script defer src="pms-operations.js"></script><script defer src="pms-management.js"></script><script defer src="pms.js"></script>
+</head>
+<body class="pms">
+<div class="admin-layout">
+<aside class="admin-sidebar">
+<a class="admin-identity" href="./"><span class="admin-mark">S</span><span>Safari Tanzania<small>Hotel management</small></span></a>
+<div class="sidebar-hotel"><span class="hotel-symbol">▥</span><div><strong id="sidebar-hotel">Hotel workspace</strong><small id="sidebar-region"></small></div></div>
+<nav id="pms-nav" aria-label="Hotel departments"></nav>
+<div class="admin-sidebar-end"><span class="nav-label">PLATFORM</span><a href="workspace.html">Cloud hotel workspace</a><a href="manage.html">Platform administration</a><a href="./">Public booking website</a><div class="sidebar-footer">Safari Tanzania PMS <span>Demo</span></div></div>
+</aside>
+<main class="admin-main">
+<div class="admin-toolbar"><button id="mobile-menu" aria-label="Toggle navigation">☰</button><div class="breadcrumb">Hotel management <span>/</span> <strong id="breadcrumb">Overview</strong></div><div class="admin-account"><label class="property-picker">Property<select id="property"></select></label><label class="role-picker">Preview as<select id="role"></select></label><span class="avatar" aria-label="Demo user">ST</span></div></div>
+<div class="workspace">
+<header class="admin-top"><div><p class="eyebrow" id="date-label"></p><h1 id="title">Overview</h1><p id="hotel-name"></p></div><div class="header-actions"><span class="demo"><span></span> Demo workspace</span><a class="primary-action" href="#reception" id="quick-book">+ New reservation</a></div></header>
+<p id="message" role="status" aria-live="polite"></p>
+<div id="content"></div>
+<footer class="workspace-footer">Demo data is stored in this browser. Use sample information only.</footer>
+</div></main></div>
+</body></html>

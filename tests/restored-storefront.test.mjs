@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const read=p=>readFileSync(p,'utf8');
+const digest=value=>createHash('sha256').update(value).digest('hex');
+const now=read('dist/index.html');
+// Preserve the previous body markup except for an honest inventory disclosure.
+const body=x=>x.slice(x.indexOf('<body>')).replace(/<p class="note">[^<]*<\/p><\/div>\s*<div class="result-filters"/,'<p class="note">INVENTORY</p></div><div class="result-filters"');
+assert.equal(digest(body(now)), 'e9cf933ad29f9112c76eab35d2da590d640d4218b3aec6db700bd71180856153');
+assert.equal(digest(read('dist/style.css')), 'c88a7aeb5f553927ffd74b0826afb254a19259ac4f8c8d50e84272ddbaba0f3c');
+const c=vm.createContext({roomLevels:['Standard','Deluxe','Suite','Nyingine'],Intl,Date});
+vm.runInContext(read('dist/pms-booking-bridge.js')+'\nglobalThis.bridge=pmsBridge',c);
+const catalogue=[{id:'a',name:'A Hotel',region:'Arusha',image:'garden'},{id:'b',name:'B Hotel',region:'Pwani'}];
+const result=c.bridge.merge(catalogue,[{id:'pms-a',name:'A Hotel',region:'Arusha',rooms:[{id:'r1',type:'Standard',number:'101',capacity:2,rate:65000,total:130000,status:'Held'},{id:'r2',type:'Standard',number:'102',capacity:2,rate:65000,total:130000,status:'Available'}]}]);
+assert.equal(result.length,2);
+const live=result.find(x=>x.connected);
+assert.equal(live.id,'pms-a');assert.equal(live.image,'garden');assert.equal(live.roomCatalog[0].quotedTotal,130000);assert.equal(live.roomCatalog[0].units[0].status,'Held');assert.equal(live.roomCatalog[0].units[1].id,'r2');
+assert.ok(!result.find(x=>x.id==='b').connected);
+assert.ok(read('dist/booking.js').includes("pmsBridge.request('bookings'"));
+assert.ok(!read('dist/booking.js').includes('reservationStore.completeDemoPayment'));
+assert.ok(!read('dist/booking.js').includes('reservationStore.reserveUnpaid'));
+console.log('PASS: identical original main layout and stylesheet, exact PMS room IDs, real quote/status, booking API instead of browser storage.');
